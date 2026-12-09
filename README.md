@@ -87,12 +87,12 @@ The database will be normalized to Third Normal Form (3NF).
 
 ## 7. Team Members and Roles
 
-| Team Member | Role |
-|---|---|
-| Bui Anh Minh | To be assigned |
-| Member 2 | To be assigned |
-| Member 3 | To be assigned |
-| Member 4 (if applicable) | To be assigned |
+| Team Member | Student ID | Role |
+|---|---|---|
+| Bui Anh Minh | V202502451 | Database Design & Implementation |
+| Dang Tuat Kiet | V202502041 | Backend Development & Integration |
+| Khuc Nhat Minh | V202502361 | Frontend Development & Data Visualization |
+| Nguyen Hoang Minh Tri | V202502318 | Security, Performance Optimization & Testing |
 
 All team members will contribute to system design, implementation, testing, and documentation.
 
