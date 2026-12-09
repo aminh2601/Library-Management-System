@@ -1,0 +1,1 @@
+-- Planned reporting views: book availability, overdue loans, borrowing statistics.

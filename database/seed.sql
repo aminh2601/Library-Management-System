@@ -1,0 +1,2 @@
+-- Sample data for development and testing.
+-- Pending schema implementation.

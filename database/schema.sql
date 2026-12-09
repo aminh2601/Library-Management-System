@@ -1,0 +1,3 @@
+-- Library Management System
+-- Planned schema: tables, keys, and integrity constraints.
+-- Pending ERD and schema approval.
