@@ -1,0 +1,45 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Folio · Library</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="/chart.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>▥ Folio</strong><span id="account"></span
+      ><button hidden id="logout">Sign out</button>
+    </header>
+    <main>
+      <p role="alert" id="error"></p>
+      <form hidden id="login" class="card">
+        <small>LIBRARY MANAGEMENT</small>
+        <h1>Welcome back</h1>
+        <label
+          >Email<input
+            name="email"
+            type="email"
+            required
+            autocomplete="username"
+        /></label>
+        <label
+          >Password<input
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+        /></label>
+        <button>Sign in</button>
+      </form>
+      <section hidden id="workspace">
+        <nav id="tabs"></nav>
+        <div id="page"></div>
+      </section>
+    </main>
+    <dialog><form id="editor"></form></dialog>
+  </body>
+</html>

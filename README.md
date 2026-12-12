@@ -1,5 +1,19 @@
-
+﻿
 # Library Management System
+
+## Quick start
+
+Use Node.js 24 and a local MySQL 8.0.16+ server. Run from the repository root.
+
+1. Run `npm ci` and copy `.env.example` to `.env`.
+2. Supply the local MySQL root password, a unique database password and your initial administrator credentials. Keep this file private.
+3. Run `npm run setup` **once on a fresh instance**. It creates the library database, library_runtime role, library_app account, two titles and an administrator. Existing names cause setup to stop. MySQL DDL commits immediately, so inspect partial installations before retrying.
+4. Remove MYSQL_ROOT_PASSWORD and ADMIN_PASSWORD from .env after setup. Run `npm start` and open http://127.0.0.1:3000.
+5. Sign in and use People to create a librarian and members. Add titles with comma-separated authors, manage numbered copies and use Loans to check out or return a copy. Reservations are served in order.
+
+For integration testing use a separate disposable MySQL instance initialized as above. Keep ADMIN_EMAIL and ADMIN_PASSWORD for this test, set TEST_LIBRARY=yes in its .env and run `npm test`. The test creates accounts, books and loan history. Without the flag the database test is skipped.
+
+The app is intended for local coursework. MySQL public-key retrieval is enabled only for loopback. For HTTPS behind a local reverse proxy set COOKIE_SECURE=true. The dashboard loads all visible records and plots periods with activity. Large collections would need pagination and server-side aggregation.
 
 ## 1. Project Description
 
@@ -46,7 +60,7 @@ The system uses MySQL as its relational database and provides a user-friendly we
 - **Usability:** Provide a clear and intuitive web interface.
 - **Maintainability:** Maintain modular, documented, and reproducible code.
 
-## 4. Planned Core Entities
+## 4. Core Entities
 
 | Entity | Description |
 |---|---|
@@ -61,9 +75,9 @@ The system uses MySQL as its relational database and provides a user-friendly we
 | User | Stores system accounts and authentication information. |
 | Role | Defines user roles and access privileges. |
 
-The database will be normalized to Third Normal Form (3NF).
+Member accounts share the users table. See [database design](docs/database-design.md).
 
-## 5. Planned Database Implementation
+## 5. Database Implementation
 
 - MySQL relational database schema.
 - Primary keys, foreign keys, and integrity constraints.

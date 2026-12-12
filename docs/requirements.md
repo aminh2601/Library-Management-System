@@ -1,6 +1,6 @@
-# System Requirements
+﻿# System Requirements
 
-Status: Preliminary proposal
+Implemented scope
 
 ## Functional requirements
 - Manage books, copies, authors, categories and members.
@@ -15,4 +15,4 @@ Status: Preliminary proposal
 - Consistent transactions and appropriate indexing.
 - Usable web interface and reproducible documentation.
 
-Requirements will be refined following peer review.
+Administrators manage librarians. Librarians and administrators manage members, inventory and circulation. Members view the catalog and their own activity and manage their own reservations.

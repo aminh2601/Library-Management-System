@@ -1,0 +1,178 @@
+﻿* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f5ef;
+  color: #183a34;
+  font: 16px/1.5 system-ui;
+}
+header,
+nav,
+.bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header {
+  background: #123e36;
+  color: white;
+  padding: 16px 6%;
+}
+strong {
+  font: bold 32px Georgia;
+  margin-right: auto;
+}
+main {
+  width: min(1120px, 92%);
+  margin: 32px auto;
+}
+h1,
+h2 {
+  font: 36px Georgia;
+  margin: 20px 0;
+}
+h1 {
+  margin-right: auto;
+}
+h2 {
+  font-size: 24px;
+}
+small,
+th {
+  font-size: 12px;
+  letter-spacing: 1px;
+  font-weight: 700;
+  color: #546c65;
+}
+button,
+input,
+select {
+  font: inherit;
+  border: 1px solid #ccd7cf;
+  border-radius: 8px;
+  padding: 9px 13px;
+  max-width: 100%;
+}
+input,
+select {
+  background: white;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  background: #146455;
+  color: white;
+  border-color: transparent;
+  font-weight: 600;
+}
+button:hover {
+  filter: brightness(0.88);
+}
+nav {
+  border-bottom: 1px solid #ccd7cf;
+  padding-bottom: 15px;
+}
+nav button,
+td button,
+.light {
+  background: #e4ede7;
+  color: #144b41;
+}
+nav [aria-pressed="true"] {
+  background: #123e36;
+  color: white;
+}
+td button {
+  font-size: 14px;
+  margin: 2px;
+  padding: 6px 10px;
+}
+.card,
+dialog,
+.scroll {
+  background: white;
+  border: 1px solid #dce2da;
+  border-radius: 16px;
+  padding: 22px;
+  margin: 16px 0;
+}
+.scroll {
+  overflow: auto;
+  padding: 0;
+}
+table {
+  text-align: left;
+  width: 100%;
+  border-collapse: collapse;
+}
+td,
+th {
+  padding: 14px;
+  border-bottom: 1px solid #edf0eb;
+}
+th {
+  text-transform: uppercase;
+  background: #eef1ea;
+}
+td {
+  overflow-wrap: anywhere;
+  min-width: 86px;
+}
+td:first-child {
+  font-weight: 600;
+}
+form input,
+form select {
+  width: 100%;
+  display: block;
+  margin: 4px 0 14px;
+}
+#login,
+dialog {
+  margin: auto;
+  width: min(420px, 94%);
+  padding: 32px;
+  color: inherit;
+}
+#login {
+  margin-top: 10vh;
+}
+dialog::backdrop {
+  background: #0d302e88;
+}
+#error,
+.late {
+  color: #ad3324;
+  font-weight: 600;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.grid b {
+  display: block;
+  font: 36px Georgia;
+}
+.plot {
+  height: 290px;
+}
+@media (max-width: 600px) {
+  header,
+  nav,
+  .bar {
+    gap: 6px;
+  }
+  button {
+    padding: 8px;
+  }
+  main {
+    margin: 16px auto;
+  }
+  td,
+  th {
+    padding: 10px;
+  }
+}

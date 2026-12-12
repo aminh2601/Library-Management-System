@@ -1,3 +1,41 @@
--- Library Management System
--- Planned schema: tables, keys, and integrity constraints.
--- Pending ERD and schema approval.
+﻿CREATE TABLE roles (name VARCHAR(16) PRIMARY KEY);
+CREATE TABLE users (
+ id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL,
+ email VARCHAR(180) UNIQUE NOT NULL, password_hash VARCHAR(200) NOT NULL,
+ role VARCHAR(16) NOT NULL, active BOOLEAN DEFAULT TRUE NOT NULL,
+ FOREIGN KEY(role) REFERENCES roles(name)
+);
+CREATE TABLE sessions (
+ token CHAR(64) PRIMARY KEY, user_id INT NOT NULL, expires DATETIME NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id), INDEX(expires)
+);
+CREATE TABLE authors (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) UNIQUE NOT NULL);
+CREATE TABLE categories (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) UNIQUE NOT NULL);
+CREATE TABLE books (
+ id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,
+ isbn VARCHAR(20) UNIQUE NOT NULL, published SMALLINT NOT NULL,
+ category_id INT NOT NULL, FOREIGN KEY(category_id) REFERENCES categories(id), INDEX(title)
+);
+CREATE TABLE book_authors (
+ book_id INT, author_id INT, PRIMARY KEY(book_id,author_id),
+ FOREIGN KEY(book_id) REFERENCES books(id) ON DELETE CASCADE,
+ FOREIGN KEY(author_id) REFERENCES authors(id)
+);
+CREATE TABLE copies (
+ id INT AUTO_INCREMENT PRIMARY KEY, book_id INT NOT NULL,
+ FOREIGN KEY(book_id) REFERENCES books(id) ON DELETE CASCADE
+);
+CREATE TABLE loans (
+ id INT AUTO_INCREMENT PRIMARY KEY, copy_id INT NOT NULL, member_id INT NOT NULL,
+ borrowed DATE NOT NULL, due DATE NOT NULL, returned DATE,
+ open_copy INT GENERATED ALWAYS AS (IF(returned IS NULL,copy_id,NULL)) STORED UNIQUE,
+ FOREIGN KEY(copy_id) REFERENCES copies(id), FOREIGN KEY(member_id) REFERENCES users(id),
+ CHECK(due >= borrowed), CHECK(returned IS NULL OR returned >= borrowed),
+ INDEX(returned,due), INDEX(borrowed)
+);
+CREATE TABLE reservations (
+ id INT AUTO_INCREMENT PRIMARY KEY, book_id INT NOT NULL, member_id INT NOT NULL,
+ created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(book_id,member_id), INDEX(book_id,id),
+ FOREIGN KEY(book_id) REFERENCES books(id), FOREIGN KEY(member_id) REFERENCES users(id)
+);
