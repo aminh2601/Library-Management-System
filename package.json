@@ -1,4 +1,7 @@
 {
+  "name": "folio-library-management-system",
+  "version": "2.0.0",
+  "private": true,
   "dependencies": {
     "chart.js": "^4.6.3",
     "express": "^5.3.0",
@@ -8,7 +11,14 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env backend/server.js",
+    "start:local": "node scripts/dev-local.js",
     "setup": "node --env-file-if-exists=.env backend/setup.js",
-    "test": "node --env-file-if-exists=.env --test"
+    "build": "npm --prefix frontend run build",
+    "build:vercel": "npm run build && mkdir -p frontend/dist/media/audio && cp -R backend/media/audio/. frontend/dist/media/audio/",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "seed:generate": "node scripts/generate-catalog.js",
+    "test": "node --env-file-if-exists=.env --test tests/*.test.js",
+    "test:isolated": "node scripts/run-isolated-tests.js",
+    "benchmark": "node scripts/run-benchmark.js"
   }
 }

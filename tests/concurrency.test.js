@@ -1,0 +1,123 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { pools } = require("../backend/db");
+const { startTestServer, makeClient, uniqueStamp, openRootConn } = require("./helpers");
+
+test(
+  "concurrency, locking, constraints, and rollback integrity",
+  { skip: process.env.TEST_LIBRARY !== "yes" },
+  async (t) => {
+    const { baseUrl } = await startTestServer(t);
+    const admin = makeClient(baseUrl);
+    const stamp = uniqueStamp();
+
+    await admin("POST", "/login", {
+      email: process.env.ADMIN_EMAIL,
+      password: process.env.ADMIN_PASSWORD,
+    });
+
+    const m1 = (
+      await admin(
+        "POST",
+        "/users",
+        {
+          name: "Concurrent M1",
+          email: `cm1-${stamp}@example.test`,
+          password: `Password123-${stamp}`,
+          role: "member",
+        },
+        201,
+      )
+    ).data.user.id;
+
+    const m2 = (
+      await admin(
+        "POST",
+        "/users",
+        {
+          name: "Concurrent M2",
+          email: `cm2-${stamp}@example.test`,
+          password: `Password123-${stamp}`,
+          role: "member",
+        },
+        201,
+      )
+    ).data.user.id;
+
+    const book = (
+      await admin(
+        "POST",
+        "/books",
+        {
+          title: `Concurrency Book ${stamp}`,
+          published: 2023,
+          isbn: `C-${stamp}`.slice(0, 19),
+          authors: "Concurrency Author",
+          category: "Computer Science",
+          initial_copies: 1,
+        },
+        201,
+      )
+    ).data.book;
+
+    const copyId = (await admin("GET", `/books/${book.id}`)).data.copies[0].id;
+
+    // 1. Two concurrent checkouts for the same copy -> strictly 1 succeeds (201) and 1 conflicts (409)
+    const [resA, resB] = await Promise.all([
+      admin("POST", "/loans", { copy_id: copyId, member_id: m1, due: "2099-01-01" }, null),
+      admin("POST", "/loans", { copy_id: copyId, member_id: m2, due: "2099-01-01" }, null),
+    ]);
+    const statuses = [resA.status, resB.status].sort((a, b) => a - b);
+    assert.deepEqual(statuses, [201, 409]);
+
+    const [[openCount]] = await pools.admin.execute(
+      "SELECT COUNT(*) AS cnt FROM loans WHERE copy_id = ? AND returned IS NULL",
+      [copyId],
+    );
+    assert.equal(Number(openCount.cnt), 1);
+
+    const winnerLoanId = resA.status === 201 ? resA.data.loan.id : resB.data.loan.id;
+
+    // 2. Return once succeeds; double return blocked (409)
+    await admin("POST", `/loans/${winnerLoanId}/return`, {});
+    await admin("POST", `/loans/${winnerLoanId}/return`, {}, 409);
+
+    // 3. Invalid FK copy rejected cleanly (409)
+    await admin(
+      "POST",
+      "/loans",
+      { copy_id: 999999, member_id: m1, due: "2099-01-01" },
+      409,
+    );
+
+    // 4. Queue jumping + transaction rollback integrity check
+    const r1Client = makeClient(baseUrl);
+    await r1Client("POST", "/login", {
+      email: `cm1-${stamp}@example.test`,
+      password: `Password123-${stamp}`,
+    });
+    await r1Client("POST", "/reservations", { book_id: book.id }, 201);
+
+    // Attempt checkout to m2 while m1 is first in queue -> rejected (409), m1's reservation intact
+    await admin(
+      "POST",
+      "/loans",
+      { copy_id: copyId, member_id: m2, due: "2099-01-01" },
+      409,
+    );
+    const [[resRow]] = await pools.admin.execute(
+      "SELECT member_id FROM reservations WHERE book_id = ?",
+      [book.id],
+    );
+    assert.equal(resRow.member_id, m1);
+
+    // 5. CHECK constraint rejects returned < borrowed directly at DB level
+    const rootConn = await openRootConn(t);
+    await assert.rejects(
+      rootConn.execute(
+        "INSERT INTO loans (copy_id, member_id, borrowed, due, returned, status) VALUES (?, ?, '2026-05-10', '2026-05-20', '2026-05-01', 'returned')",
+        [copyId, m1],
+      ),
+    );
+  },
+);

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+  <defs>
+    <linearGradient id="cloth18" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#744210" stop-opacity="0.88" />
+      <stop offset="48%" stop-color="#1A1714" />
+      <stop offset="100%" stop-color="#0D0C0B" />
+    </linearGradient>
+    <linearGradient id="spine18" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="35%" stop-color="#000000" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="lamp18" cx="50%" cy="28%" r="65%">
+      <stop offset="0%" stop-color="#FFAA33" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFAA33" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" rx="14" fill="#100F0D" />
+  <rect width="400" height="600" rx="14" fill="url(#cloth18)" />
+  <rect width="400" height="600" rx="14" fill="url(#lamp18)" />
+  <rect width="26" height="600" rx="6" fill="url(#spine18)" />
+  <rect x="18" y="18" width="364" height="564" rx="8" fill="none" stroke="#FFAA33" stroke-opacity="0.36" stroke-width="1.2" />
+  <rect x="26" y="26" width="348" height="548" rx="5" fill="none" stroke="#FFD580" stroke-opacity="0.18" stroke-width="0.9" />
+  <polygon points="26,26 32,26 26,32" fill="#FFAA33" fill-opacity="0.55" />
+  <polygon points="374,26 368,26 374,32" fill="#FFAA33" fill-opacity="0.55" />
+  <polygon points="26,574 32,574 26,568" fill="#FFAA33" fill-opacity="0.55" />
+  <polygon points="374,574 368,574 374,568" fill="#FFAA33" fill-opacity="0.55" />
+
+  <text x="200" y="64" text-anchor="middle" fill="#FFD580" fill-opacity="0.88" font-family="Georgia, serif" font-size="11" letter-spacing="2.8" font-weight="700">COMPUTER SCIENCE</text>
+  <line x1="88" y1="82" x2="312" y2="82" stroke="#FFAA33" stroke-opacity="0.28" stroke-width="1" />
+
+  <g transform="translate(200, 146)">
+    <text x="0" y="0" text-anchor="middle" fill="#FAF7F2" font-family="Georgia, serif" font-size="31" font-weight="700">The Pragmatic</text>
+    <text x="0" y="42" text-anchor="middle" fill="#FAF7F2" font-family="Georgia, serif" font-size="31" font-weight="700">Programmer</text>
+  </g>
+
+  
+    <g transform="translate(200, 392)" opacity="0.55">
+      <circle cx="0" cy="0" r="46" fill="none" stroke="#FFAA33" stroke-opacity="0.35" stroke-width="1" />
+      <circle cx="0" cy="0" r="30" fill="none" stroke="#FFD580" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 4" />
+      <ellipse cx="0" cy="0" rx="46" ry="16" fill="none" stroke="#FFAA33" stroke-opacity="0.35" stroke-width="1" transform="rotate(-28)" />
+      <ellipse cx="0" cy="0" rx="46" ry="16" fill="none" stroke="#FFAA33" stroke-opacity="0.35" stroke-width="1" transform="rotate(28)" />
+      <circle cx="0" cy="0" r="5" fill="#FFD580" fill-opacity="0.65" />
+    </g>
+
+  <line x1="88" y1="484" x2="312" y2="484" stroke="#FFAA33" stroke-opacity="0.28" stroke-width="1" />
+  <text x="200" y="518" text-anchor="middle" fill="#FAF7F2" fill-opacity="0.92" font-family="system-ui, sans-serif" font-size="15" font-weight="600">David Thomas, Andrew Hunt</text>
+  <text x="200" y="544" text-anchor="middle" fill="#FFD580" fill-opacity="0.72" font-family="Georgia, serif" font-size="11.5" letter-spacing="2">FOLIO · 2019</text>
+</svg>

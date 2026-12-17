@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="580" viewBox="0 0 400 580">
+  <defs>
+    <linearGradient id="g4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4B3B73" />
+      <stop offset="100%" stop-color="#141210" />
+    </linearGradient>
+    <radialGradient id="glow4" cx="80%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#FFAA33" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFAA33" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="400" height="580" rx="18" fill="url(#g4)" />
+  <rect width="400" height="580" rx="18" fill="url(#glow4)" />
+  <rect x="20" y="20" width="360" height="540" rx="12" fill="none" stroke="#FFAA33" stroke-opacity="0.35" stroke-width="1.5" />
+  <line x1="40" y1="86" x2="360" y2="86" stroke="#FAF7F2" stroke-opacity="0.18" stroke-width="1" />
+  <text x="40" y="64" fill="#FFD580" font-family="Georgia, serif" font-size="13" letter-spacing="2.2" font-weight="700">CLASSIC LITERATURE</text>
+  <g transform="translate(40, 145)">
+    <text x="0" y="0" fill="#FAF7F2" font-family="Georgia, serif" font-size="34" font-weight="700">Alice's</text>
+    <text x="0" y="44" fill="#FAF7F2" font-family="Georgia, serif" font-size="34" font-weight="700">Adventures in</text>
+    <text x="0" y="88" fill="#FAF7F2" font-family="Georgia, serif" font-size="34" font-weight="700">Wonderland</text>
+  </g>
+  <circle cx="320" cy="430" r="44" fill="none" stroke="#FFAA33" stroke-opacity="0.25" stroke-width="1.5" />
+  <circle cx="320" cy="430" r="24" fill="#FFAA33" fill-opacity="0.12" />
+  <line x1="40" y1="490" x2="360" y2="490" stroke="#FAF7F2" stroke-opacity="0.18" stroke-width="1" />
+  <text x="40" y="520" fill="#FAF7F2" font-family="system-ui, sans-serif" font-size="16" font-weight="600">Lewis Carroll</text>
+  <text x="40" y="544" fill="#FFD580" fill-opacity="0.85" font-family="system-ui, sans-serif" font-size="13">FOLIO · 1865</text>
+</svg>

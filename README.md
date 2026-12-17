@@ -1,129 +1,86 @@
-﻿
-# Library Management System
+﻿# Folio · Hybrid Library Management System (COMP3030)
 
-## Quick start
+Folio is a full-stack **Hybrid Library Management System** supporting print circulation, multi-chapter ebook reading, and persistent audiobook streaming on top of a normalized **MySQL 9.7** relational database, a modular **Express 5** REST API with least-privilege database roles, and a bilingual (**VI / EN**) **React + Vite** "Midnight Amber" web client.
 
-Use Node.js 24 and a local MySQL 8.0.16+ server. Run from the repository root.
+---
 
-1. Run `npm ci` and copy `.env.example` to `.env`.
-2. Supply the local MySQL root password, a unique database password and your initial administrator credentials. Keep this file private.
-3. Run `npm run setup` **once on a fresh instance**. It creates the library database, library_runtime role, library_app account, two titles and an administrator. Existing names cause setup to stop. MySQL DDL commits immediately, so inspect partial installations before retrying.
-4. Remove MYSQL_ROOT_PASSWORD and ADMIN_PASSWORD from .env after setup. Run `npm start` and open http://127.0.0.1:3000.
-5. Sign in and use People to create a librarian and members. Add titles with comma-separated authors, manage numbered copies and use Loans to check out or return a copy. Reservations are served in order.
+## Quick Start (Fresh Local MySQL 8.0.16+ / 9.7)
 
-For integration testing use a separate disposable MySQL instance initialized as above. Keep ADMIN_EMAIL and ADMIN_PASSWORD for this test, set TEST_LIBRARY=yes in its .env and run `npm test`. The test creates accounts, books and loan history. Without the flag the database test is skipped.
+Use Node.js 24+ and a local MySQL server. Run from the repository root:
 
-The app is intended for local coursework. MySQL public-key retrieval is enabled only for loopback. For HTTPS behind a local reverse proxy set COOKIE_SECURE=true. The dashboard loads all visible records and plots periods with activity. Large collections would need pagination and server-side aggregation.
+1. Install dependencies and build the frontend:
+   ```bash
+   npm install
+   npm --prefix frontend install
+   npm run build
+   ```
+2. Copy `.env.example` to `.env` and fill in:
+   - `DB_PASSWORD` (16–100 letters, digits, `_`, or `-`)
+   - `MYSQL_ROOT_PASSWORD`
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12–128 characters)
+   - `FIELD_ENC_KEY` (64 hex chars for AES-256-CBC phone encryption, optional)
+3. Initialize the database, views, triggers, stored procedures, 100/10/5 catalog, and 5 least-privilege MySQL runtime users (**once on a fresh instance**):
+   ```bash
+   npm run setup -- --demo-users
+   ```
+4. Remove `MYSQL_ROOT_PASSWORD` and `ADMIN_PASSWORD` from `.env`, then start the server:
+   ```bash
+   npm start
+   ```
+   Open `http://127.0.0.1:3000`.
+   - Demo accounts (when `--demo-users` is passed): `librarian@folio.local` (Librarian), `reader@folio.local` (Reader), plus your configured `ADMIN_EMAIL`.
 
-## 1. Project Description
+---
 
-The Library Management System is a web-based information system designed to simplify and automate library operations. It enables librarians to manage books, members, borrowing, returns, and reservations while providing accurate records of book availability and borrowing history.
+## Isolated Verification & 100k Benchmark (Safe for Existing MySQL)
 
-The system uses MySQL as its relational database and provides a user-friendly web interface for daily operations, analytics, and reporting.
+Both scripts automatically launch a temporary, isolated `mysqld` instance on a random loopback port in `/tmp`, run completely cleanly without touching any existing local MySQL server, and clean up afterward:
 
-## 2. Functional Requirements
+- **Run full automated integration test suite (0 skipped):**
+  ```bash
+  npm run test:isolated
+  ```
+- **Run 100,000+ synthetic loan performance benchmark & regenerate `docs/benchmark-results.md`:**
+  ```bash
+  npm run benchmark
+  ```
+- **Regenerate the 100-book / 10-ebook / 5-audiobook catalog, SVG covers, and `.m4a` audio:**
+  ```bash
+  npm run seed:generate
+  ```
 
-### Book Management
-- Add, update, delete, and search book records.
-- Manage authors, categories, and individual book copies.
-- Filter and sort books by relevant criteria.
-- Track book availability.
+---
 
-### Member Management
-- Register, update, and manage library members.
-- Track individual borrowing history.
+## Architecture Overview
 
-### Borrowing and Returns
-- Process book borrowing and returns.
-- Track borrowing dates and due dates.
-- Identify overdue loans.
-- Manage book reservations.
-- Automatically update book availability.
-
-### Analytics and Reporting
-- Generate daily, monthly, and annual borrowing statistics.
-- Identify the most frequently borrowed books.
-- Monitor overdue loans and book availability.
-- Display statistics through an interactive dashboard.
-
-### User Authentication and Authorization
-- Provide secure user authentication.
-- Implement role-based access control for administrators, librarians, and members.
-- Restrict operations according to user privileges.
-
-## 3. Non-functional Requirements
-
-- **Security:** Prevent SQL injection through prepared statements, protect sensitive data, and enforce least-privilege access.
-- **Performance:** Optimize frequently executed queries using appropriate indexing.
-- **Data Integrity:** Enforce primary keys, foreign keys, and appropriate constraints.
-- **Reliability:** Ensure consistent and accurate database transactions.
-- **Usability:** Provide a clear and intuitive web interface.
-- **Maintainability:** Maintain modular, documented, and reproducible code.
-
-## 4. Core Entities
-
-| Entity | Description |
+| Layer | Highlights |
 |---|---|
-| Book | Stores book titles, ISBNs, and publication information. |
-| BookCopy | Represents individual physical copies of books. |
-| Author | Stores author information. |
-| BookAuthor | Resolves the many-to-many relationship between books and authors. |
-| Category | Organizes books into categories. |
-| Member | Stores library member information. |
-| Loan | Records borrowing, due dates, and returns. |
-| Reservation | Manages book reservations. |
-| User | Stores system accounts and authentication information. |
-| Role | Defines user roles and access privileges. |
+| `database/` | 27-table 3NF InnoDB schema (`schema.sql`), non-inflating views (`catalog`, `public_profiles`, `copy_availability`), `DELIMITER`-safe triggers & `SQL SECURITY DEFINER` procedures (`checkout`, `checkin`, `renew_loan`, `report_lost`, `settle_fine`, `place_reservation`), least-privilege grants (`grants.sql`), 100/10/5 seed (`seed_catalog.sql`). |
+| `backend/` | Express 5 modular REST API (`routes/auth.js`, `catalog.js`, `digital.js`, `circulation.js`, `community.js`, `admin.js`), 5 role-scoped `mysql2` pools (`folio_guest`, `folio_reader`, `folio_librarian`, `folio_admin`, `folio_auth`), salted `scrypt`, SHA-256 sessions/resets, AES-256-CBC phone encryption, Helmet CSP, and rate limiting. |
+| `frontend/` | React 19 + Vite 6 "Midnight Amber" UI (`#0D0D0D` / `#181715` / `#FFAA33`), Manrope + Lora typography, VI/EN i18n, persistent root `<audio>` player with sleep timer & speed controls, Ebook Reader, Library Hub, Public Profiles, and Staff/Admin Dashboard with Chart.js & `DENSE_RANK` analytics. |
+| `tests/` | `library.test.js`, `concurrency.test.js`, `security.test.js`, `reports.test.js`, `features-p1-and-digital.test.js` using `node:test`. |
 
-Member accounts share the users table. See [database design](docs/database-design.md).
+---
 
-## 5. Database Implementation
+## Coursework Documentation
 
-- MySQL relational database schema.
-- Primary keys, foreign keys, and integrity constraints.
-- At least one view for reporting.
-- At least two stored procedures for library operations.
-- At least one trigger for data validation or audit logging.
-- Indexing and query performance optimization.
-- Database-level roles and privilege management.
-- Sample data and end-to-end testing.
+- [MASTER_PLAN.md](docs/MASTER_PLAN.md) — Project roadmap and milestone status
+- [requirements.md](docs/requirements.md) — Functional/non-functional scope, 4-role matrix, and lending rules
+- [database-design.md](docs/database-design.md) — Mermaid ERD, 27-table data dictionary, 3NF proof, and `SHOW CREATE TABLE` cross-check
+- [security-and-grants.md](docs/security-and-grants.md) — Captured `SHOW GRANTS` and cryptographic design
+- [benchmark-results.md](docs/benchmark-results.md) — 110,000-row `EXPLAIN ANALYZE` before/after & negative index analysis
+- [catalog-sources.md](docs/catalog-sources.md) — Source & public-domain attribution for 100 books, 10 ebooks, 5 audiobooks
+- [test-report.md](docs/test-report.md) — Automated verification summary
+- [presentation-script.md](docs/presentation-script.md) — 12-minute defense script, Q&A prep, and peer-review log
 
-## 6. Tech Stack
+---
 
-| Component | Technology |
-|---|---|
-| Database | MySQL |
-| Database Design | MySQL Workbench |
-| Backend | Node.js, Express.js |
-| Frontend | HTML, CSS, JavaScript |
-| Data Visualization | Chart.js |
-| Version Control | Git, GitHub |
-
-## 7. Team Members and Roles
-
-| Team Member | Student ID | Role |
-|---|---|---|
-| Bui Anh Minh | V202502451 | Database Design & Implementation |
-| Dang Tuat Kiet | V202502041 | Backend Development & Integration |
-| Khuc Nhat Minh | V202502361 | Frontend Development & Data Visualization |
-| Nguyen Hoang Minh Tri | V202502318 | Security, Performance Optimization & Testing |
-
-All team members will contribute to system design, implementation, testing, and documentation.
-
-## 8. Project Timeline
-
-| Deadline | Milestone |
-|---|---|
-| December 13, 2026 | Team registration, topic selection, and project proposal |
-| December 18, 2026 | Peer review and requirements refinement |
-| December 25, 2026 | ERD, database schema, DDL scripts, and task division |
-| December 26, 2026 | Database implementation, web integration, security, and testing |
-| December 27, 2026 | Final submission, report, and presentation slides |
-| December 28, 2026 | Final presentation and system demonstration |
-
-## 9. Course Information
+## Team & Course Information
 
 - **Course:** COMP3030 - Databases and Database Systems
-- **Institution:** VinUniversity
-- **Semester:** Fall 2026
-- **Project Type:** Final Group Project
+- **Institution:** VinUniversity · Fall 2026
+- **Team Members:**
+  - Bui Anh Minh (`V202502451`)
+  - Dang Tuat Kiet (`V202502041`)
+  - Khuc Nhat Minh (`V202502361`)
+  - Nguyen Hoang Minh Tri (`V202502318`)
