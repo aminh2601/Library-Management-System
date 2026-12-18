@@ -60,7 +60,7 @@ router.patch("/members/:id", requireStaff, async (req, res) => {
 
   const member = await withTx(req.db, async (conn) => {
     const [[existing]] = await conn.execute(
-      `SELECT ${SAFE_USER_COLS} FROM users WHERE id = ?`,
+      `SELECT ${SAFE_USER_COLS} FROM users WHERE id = ? FOR UPDATE`,
       [uid],
     );
     check(existing, "User not found", 404);
@@ -178,7 +178,7 @@ router.patch("/users/:id", requireRole("admin"), async (req, res) => {
 
   const user = await withTx(req.db, async (conn) => {
     const [[existing]] = await conn.execute(
-      `SELECT ${SAFE_USER_COLS} FROM users WHERE id = ?`,
+      `SELECT ${SAFE_USER_COLS} FROM users WHERE id = ? FOR UPDATE`,
       [uid],
     );
     check(existing, "User not found", 404);

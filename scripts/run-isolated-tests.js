@@ -28,7 +28,7 @@ async function main() {
     const exitCode = await new Promise((resolve) => {
       const child = spawn(
         process.execPath,
-        ["--test", "--test-concurrency=1", "tests/deployment.test.js", "tests/discovery.test.js", "tests/library.test.js", "tests/concurrency.test.js", "tests/security.test.js", "tests/reports.test.js", "tests/features-p1-and-digital.test.js"],
+        ["--test", "--test-concurrency=1", "tests/deployment.test.js", "tests/discovery.test.js", "tests/library.test.js", "tests/concurrency.test.js", "tests/security.test.js", "tests/restart.test.js", "tests/reports.test.js", "tests/features-p1-and-digital.test.js"],
         {
           cwd: ROOT,
           stdio: "inherit",
@@ -50,6 +50,26 @@ async function main() {
       child.on("close", (code) => resolve(code ?? 1));
     });
 
+    if (!exitCode) {
+      const { execFileSync } = require("node:child_process");
+      const { readFileSync } = require("node:fs");
+      const client = path.join(process.env.MYSQL_BIN_DIR || "/usr/local/mysql/bin", "mysql");
+      const migration = readFileSync(path.join(ROOT, "database/migrate_v2_to_v3.sql"), "utf8");
+      const result = execFileSync(client, ["--no-defaults", "-h127.0.0.1", "-P" + inst.port, "-uroot", "-N", "library"], {
+        cwd: ROOT, encoding: "utf8",
+        input: `ALTER TABLE fines ADD member_id INT;
+          UPDATE fines f JOIN loans l ON l.id=f.loan_id SET f.member_id=l.member_id;
+          ALTER TABLE fines MODIFY member_id INT NOT NULL, ADD INDEX idx_fines_member_status(member_id,status),
+            ADD CONSTRAINT fk_fines_member FOREIGN KEY (member_id) REFERENCES users(id);
+          SET @before=(SELECT COUNT(*) FROM fines);
+          ${migration}
+          SELECT @before>0 AND @before=COUNT(*) FROM fines;
+          SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='library' AND table_name='fines' AND column_name='member_id';
+        `,
+      });
+      require("node:assert/strict").deepEqual(result.trim().split(/\s+/).slice(-2), ["1","0"]);
+      console.log("Populated fine migration verified");
+    }
     process.exitCode = exitCode;
   } finally {
     await inst.stop();

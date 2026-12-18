@@ -112,6 +112,14 @@ test(
     );
     assert.equal(resRow.member_id, m1);
 
+    // The queue already contains m1. A second reservation cannot displace it.
+    const [queued, blocked] = await Promise.all([
+      admin("POST", "/reservations", { book_id: book.id, member_id: m2 }, 201),
+      admin("POST", "/loans", { copy_id: copyId, member_id: m2, due: "2099-01-01" }, 409),
+    ]);
+    assert.ok(queued.data.reservation.id && blocked.data.error);
+    await admin("POST", "/reservations", { book_id: book.id, member_id: m2 }, 409);
+
     const [[policy]] = await pools.admin.query("SELECT policy_value FROM library_policies WHERE policy_key='max_active_loans'");
     const limit = Number(policy.policy_value);
     const [copies] = await pools.admin.query("SELECT MIN(id) AS id FROM copies WHERE status='available' AND book_id <= 90 AND book_id NOT IN (SELECT book_id FROM reservations) GROUP BY book_id ORDER BY book_id DESC LIMIT ?", [limit + 1]);

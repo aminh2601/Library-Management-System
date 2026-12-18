@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n";
@@ -13,6 +13,9 @@ export function StaffDashboardPage() {
   const [tab, setTab] = useState("reports");
   const [period, setPeriod] = useState("monthly");
   const [report, setReport] = useState(null);
+  const generation = useRef(0);
+  const [loanPage, setLoanPage] = useState(1);
+  const [loanPages, setLoanPages] = useState(1);
   const [loans, setLoans] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [fines, setFines] = useState([]);
@@ -55,10 +58,11 @@ export function StaffDashboardPage() {
 
   const loadData = useCallback(async () => {
     if (!isStaff) return;
+    const request = ++generation.current;
     setError("");
     const [repRes, loanRes, resvRes, fineRes, bookRes, copyRes, edRes, pplRes] = await Promise.all([
       apiFetch(`/reports/loans?period=${period}`),
-      apiFetch("/loans?limit=200"),
+      apiFetch(`/loans?limit=200&page=${loanPage}`),
       apiFetch("/reservations"),
       apiFetch("/fines"),
       apiFetch("/books?limit=100&includeArchived=true"),
@@ -66,6 +70,8 @@ export function StaffDashboardPage() {
       apiFetch("/editions"),
       apiFetch(isAdmin ? "/users" : "/members"),
     ]);
+    if (request !== generation.current) return;
+    setLoanPages(loanRes.pagination?.totalPages || 1);
     setReport(repRes);
     setLoans(loanRes.items || []);
     setReservations(resvRes.items || []);
@@ -80,6 +86,7 @@ export function StaffDashboardPage() {
         apiFetch("/policies"),
         apiFetch("/audit-logs?limit=100"),
       ]);
+      if (request !== generation.current) return;
       setPolicies(polRes.items || []);
       const draft = {};
       (polRes.items || []).forEach((p) => {
@@ -88,7 +95,7 @@ export function StaffDashboardPage() {
       setPolicyDraft(draft);
       setAuditLogs(audRes.items || []);
     }
-  }, [isStaff, isAdmin, period]);
+  }, [isStaff, isAdmin, period, loanPage]);
 
   useEffect(() => {
     loadData().catch((err) => setError(err.message));
@@ -301,7 +308,12 @@ export function StaffDashboardPage() {
             </button>
           </div>
 
-          <DataTable
+          {loanPages > 1 && <div>
+            <button disabled={loanPage <= 1} onClick={() => setLoanPage(loanPage - 1)}>{t("common.prev")}</button>
+            {" "}{loanPage} / {loanPages}{" "}
+            <button disabled={loanPage >= loanPages} onClick={() => setLoanPage(loanPage + 1)}>{t("common.next")}</button>
+          </div>}
+          <DataTable key={loanPage}
             rows={loans}
             searchPlaceholder="Filter loans by book, member, barcode…"
             columns={[
