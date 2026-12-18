@@ -168,12 +168,10 @@ export function BookDetailPage() {
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
             {ebookEdition && (
-              <Link to={`/reader/${ebookEdition.id}`}>
-                <button type="button" className="btn-amber">
+              <Link to={`/reader/${ebookEdition.id}`} data-button="" className="btn-amber">
                   <BookOpen size={16} />
                   {t("book.readEbook")}
-                </button>
-              </Link>
+                </Link>
             )}
 
             {audioEdition && (
@@ -226,7 +224,7 @@ export function BookDetailPage() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
         <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <h2 style={{ margin: 0, fontSize: 18 }}>{t("book.copiesTitle")}</h2>
-          <div className="data-table-wrap">
+          <div className="data-table-wrap" tabIndex={0}>
             <table className="data-table">
               <thead>
                 <tr>
@@ -273,13 +271,12 @@ export function BookDetailPage() {
                       {ch.chapter_number}. {ch.title}
                     </span>
                     {ed.format === "ebook" ? (
-                      <Link to={`/reader/${ed.id}?chapter=${ch.id}`}>
-                        <button type="button" className="btn-sm">{t("book.readEbook")}</button>
-                      </Link>
+                      <Link to={`/reader/${ed.id}?chapter=${ch.id}`} data-button="" className="btn-sm">{t("book.readEbook")}</Link>
                     ) : (
                       <button
                         type="button"
                         className="btn-sm"
+                        aria-label={t("book.listenAudio") + " " + ch.title}
                         onClick={() => loadAudiobook({ book, editionId: ed.id, chapterId: ch.id })}
                       >
                         <Headphones size={14} />

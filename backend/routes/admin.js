@@ -1,6 +1,6 @@
+const { savePhone, decryptPhone } = require("../phone");
 const express = require("express");
-const { randomBytes } = require("node:crypto");
-const { withTx, setAesMode, getFieldEncKey, hash } = require("../db");
+const { withTx, getFieldEncKey, hash } = require("../db");
 const {
   check,
   str,
@@ -60,7 +60,7 @@ router.patch("/members/:id", requireStaff, async (req, res) => {
 
   const member = await withTx(req.db, async (conn) => {
     const [[existing]] = await conn.execute(
-      `SELECT ${SAFE_USER_COLS} FROM users WHERE id = ?`,
+      `SELECT ${SAFE_USER_COLS} FROM users WHERE id = ? FOR UPDATE`,
       [uid],
     );
     check(existing, "User not found", 404);
@@ -104,7 +104,6 @@ router.get("/users", requireRole("admin"), async (req, res) => {
 
 router.get("/users/:id", requireRole("admin"), async (req, res) => {
   const uid = posInt(req.params.id, "user id");
-  const encKey = getFieldEncKey();
   const conn = await req.db.getConnection();
   try {
     const [[row]] = await conn.execute(
@@ -113,15 +112,7 @@ router.get("/users/:id", requireRole("admin"), async (req, res) => {
     );
     check(row, "User not found", 404);
 
-    let phone = null;
-    if (row.phone_enc && row.phone_iv && encKey) {
-      await setAesMode(conn);
-      const [[dec]] = await conn.execute(
-        "SELECT CAST(AES_DECRYPT(?, UNHEX(?), ?) AS CHAR) AS phone",
-        [row.phone_enc, encKey, row.phone_iv],
-      );
-      phone = dec?.phone || null;
-    }
+    const phone = decryptPhone(row);
 
     delete row.phone_enc;
     delete row.phone_iv;
@@ -145,23 +136,12 @@ router.post("/users", requireRole("admin"), async (req, res) => {
 
   const passwordHash = await hash(password);
   const user = await withTx(req.db, async (conn) => {
-    let phoneEnc = null;
-    let phoneIv = null;
-    if (cleanPhone && encKey) {
-      await setAesMode(conn);
-      phoneIv = randomBytes(16);
-      const [[encRow]] = await conn.execute(
-        "SELECT AES_ENCRYPT(?, UNHEX(?), ?) AS enc",
-        [cleanPhone, encKey, phoneIv],
-      );
-      phoneEnc = encRow.enc;
-    }
-
     const [ins] = await conn.execute(
-      `INSERT INTO users (name, email, password_hash, role, preferred_lang, phone_enc, phone_iv)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [name, email, passwordHash, role, b.preferred_lang === "en" ? "en" : "vi", phoneEnc, phoneIv],
+      `INSERT INTO users (name, email, password_hash, role, preferred_lang)
+       VALUES (?, ?, ?, ?, ?)`,
+      [name, email, passwordHash, role, b.preferred_lang === "en" ? "en" : "vi"],
     );
+    if (cleanPhone) await savePhone(conn, ins.insertId, cleanPhone);
     await writeAudit(conn, req.user.id, "user_created", "users", ins.insertId, { role, email });
     const [[row]] = await conn.execute(`SELECT ${SAFE_USER_COLS} FROM users WHERE id = ?`, [
       ins.insertId,
@@ -178,7 +158,7 @@ router.patch("/users/:id", requireRole("admin"), async (req, res) => {
 
   const user = await withTx(req.db, async (conn) => {
     const [[existing]] = await conn.execute(
-      `SELECT ${SAFE_USER_COLS} FROM users WHERE id = ?`,
+      `SELECT ${SAFE_USER_COLS} FROM users WHERE id = ? FOR UPDATE`,
       [uid],
     );
     check(existing, "User not found", 404);
@@ -199,7 +179,7 @@ router.patch("/users/:id", requireRole("admin"), async (req, res) => {
       [name, email, role, active, uid],
     );
 
-    if (!active) {
+    if (!active || role !== existing.role) {
       await conn.execute("DELETE FROM sessions WHERE user_id = ?", [uid]);
       await conn.execute("DELETE FROM reservations WHERE member_id = ?", [uid]);
     }

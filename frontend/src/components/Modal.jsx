@@ -2,11 +2,19 @@ import React from "react";
 import { X } from "lucide-react";
 
 export function Modal({ open, title, onClose, children }) {
+  const dialog = React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    const el = dialog.current;
+    el.showModal();
+    return () => el.close();
+  }, [open]);
   if (!open) return null;
   return (
-    <div
+    <dialog
+      ref={dialog}
+      onCancel={onClose}
       className="modal-backdrop"
-      role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
@@ -22,6 +30,6 @@ export function Modal({ open, title, onClose, children }) {
         </div>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }

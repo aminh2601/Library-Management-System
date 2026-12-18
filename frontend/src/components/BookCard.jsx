@@ -8,10 +8,10 @@ export function BookCard({ book, metaMode = "formats" }) {
   const rating = Number(book.avg_rating || 0);
 
   return (
-    <Link to={`/books/${book.id}`} className="book-card" aria-label={book.title}>
+    <Link to={`/books/${book.id}`} className="book-card">
       <img
         src={book.cover_url || "/covers/book-001.jpg"}
-        alt={book.title}
+        alt=""
         className="book-card-cover"
         loading="lazy"
       />

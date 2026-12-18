@@ -69,6 +69,7 @@ GRANT SELECT (id, name, email, role, active, bio, avatar_url, preferred_lang, ph
 GRANT INSERT ON `library`.users TO 'folio_librarian_role';
 GRANT UPDATE (name, email, active, bio, avatar_url, preferred_lang, profile_public, phone_enc, phone_iv)
   ON `library`.users TO 'folio_librarian_role';
+GRANT SELECT (user_id) ON `library`.sessions TO 'folio_librarian_role';
 GRANT DELETE ON `library`.sessions TO 'folio_librarian_role';
 GRANT SELECT ON `library`.roles TO 'folio_librarian_role';
 GRANT SELECT ON `library`.loans TO 'folio_librarian_role';
@@ -104,3 +105,4 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON `library`.sessions TO 'folio_auth_role';
 GRANT SELECT, INSERT, UPDATE, DELETE ON `library`.password_reset_tokens TO 'folio_auth_role';
 GRANT SELECT ON `library`.roles TO 'folio_auth_role';
 GRANT INSERT ON `library`.audit_logs TO 'folio_auth_role';
+GRANT SELECT, INSERT, UPDATE, DELETE ON `library`.auth_limits TO 'folio_auth_role';

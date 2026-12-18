@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n";
@@ -13,6 +13,9 @@ export function StaffDashboardPage() {
   const [tab, setTab] = useState("reports");
   const [period, setPeriod] = useState("monthly");
   const [report, setReport] = useState(null);
+  const generation = useRef(0);
+  const [loanPage, setLoanPage] = useState(1);
+  const [loanPages, setLoanPages] = useState(1);
   const [loans, setLoans] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [fines, setFines] = useState([]);
@@ -55,10 +58,11 @@ export function StaffDashboardPage() {
 
   const loadData = useCallback(async () => {
     if (!isStaff) return;
+    const request = ++generation.current;
     setError("");
     const [repRes, loanRes, resvRes, fineRes, bookRes, copyRes, edRes, pplRes] = await Promise.all([
       apiFetch(`/reports/loans?period=${period}`),
-      apiFetch("/loans?limit=200"),
+      apiFetch(`/loans?limit=200&page=${loanPage}`),
       apiFetch("/reservations"),
       apiFetch("/fines"),
       apiFetch("/books?limit=100&includeArchived=true"),
@@ -66,6 +70,8 @@ export function StaffDashboardPage() {
       apiFetch("/editions"),
       apiFetch(isAdmin ? "/users" : "/members"),
     ]);
+    if (request !== generation.current) return;
+    setLoanPages(loanRes.pagination?.totalPages || 1);
     setReport(repRes);
     setLoans(loanRes.items || []);
     setReservations(resvRes.items || []);
@@ -80,6 +86,7 @@ export function StaffDashboardPage() {
         apiFetch("/policies"),
         apiFetch("/audit-logs?limit=100"),
       ]);
+      if (request !== generation.current) return;
       setPolicies(polRes.items || []);
       const draft = {};
       (polRes.items || []).forEach((p) => {
@@ -88,7 +95,7 @@ export function StaffDashboardPage() {
       setPolicyDraft(draft);
       setAuditLogs(audRes.items || []);
     }
-  }, [isStaff, isAdmin, period]);
+  }, [isStaff, isAdmin, period, loanPage]);
 
   useEffect(() => {
     loadData().catch((err) => setError(err.message));
@@ -96,6 +103,15 @@ export function StaffDashboardPage() {
 
   if (!user || !isStaff) {
     return <div className="alert-error">Staff privileges required.</div>;
+  }
+
+  async function updateAndRefresh(path, options) {
+    try {
+      await apiFetch(path, options);
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   const availableCopies = copies.filter((c) => Boolean(c.is_available));
@@ -255,10 +271,10 @@ export function StaffDashboardPage() {
             />
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 16 }}>
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>Top Borrowed (DENSE_RANK)</h3>
-              <table className="data-table">
+              <div tabIndex={0} style={{ overflowX: "auto" }}><table className="data-table">
                 <thead><tr><th>#</th><th>Book</th><th>Loans</th></tr></thead>
                 <tbody>
                   {report.topBooksOverall.map((b) => (
@@ -269,12 +285,12 @@ export function StaffDashboardPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
 
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>By Period Rank</h3>
-              <table className="data-table">
+              <div tabIndex={0} style={{ overflowX: "auto" }}><table className="data-table">
                 <thead><tr><th>Period</th><th>Rank</th><th>Book</th><th>Loans</th></tr></thead>
                 <tbody>
                   {report.topBooksByPeriod.slice(0, 12).map((b, i) => (
@@ -286,7 +302,7 @@ export function StaffDashboardPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </div>
         </div>
@@ -301,7 +317,12 @@ export function StaffDashboardPage() {
             </button>
           </div>
 
-          <DataTable
+          {loanPages > 1 && <div>
+            <button disabled={loanPage <= 1} onClick={() => setLoanPage(loanPage - 1)}>{t("common.prev")}</button>
+            {" "}{loanPage} / {loanPages}{" "}
+            <button disabled={loanPage >= loanPages} onClick={() => setLoanPage(loanPage + 1)}>{t("common.next")}</button>
+          </div>}
+          <DataTable key={loanPage}
             rows={loans}
             searchPlaceholder="Filter loans by book, member, barcode…"
             columns={[
@@ -328,20 +349,14 @@ export function StaffDashboardPage() {
                       <button
                         type="button"
                         className="btn-amber btn-sm"
-                        onClick={async () => {
-                          await apiFetch(`/loans/${r.id}/return`, { method: "POST", body: {} });
-                          await loadData();
-                        }}
+                        onClick={() => updateAndRefresh(`/loans/${r.id}/return`, { method: "POST", body: {} })}
                       >
                         {t("dashboard.checkin")}
                       </button>
                       <button
                         type="button"
                         className="btn-danger btn-sm"
-                        onClick={async () => {
-                          await apiFetch(`/loans/${r.id}/lost`, { method: "POST", body: {} });
-                          await loadData();
-                        }}
+                        onClick={() => updateAndRefresh(`/loans/${r.id}/lost`, { method: "POST", body: {} })}
                       >
                         {t("dashboard.reportLost")}
                       </button>
@@ -367,10 +382,7 @@ export function StaffDashboardPage() {
                   <button
                     type="button"
                     className="btn-danger btn-sm"
-                    onClick={async () => {
-                      await apiFetch(`/reservations/${r.id}`, { method: "DELETE" });
-                      await loadData();
-                    }}
+                    onClick={() => updateAndRefresh(`/reservations/${r.id}`, { method: "DELETE" })}
                   >
                     {t("common.cancel")}
                   </button>
@@ -404,20 +416,14 @@ export function StaffDashboardPage() {
                       <button
                         type="button"
                         className="btn-amber btn-sm"
-                        onClick={async () => {
-                          await apiFetch(`/fines/${r.id}/settle`, { method: "POST", body: { status: "paid" } });
-                          await loadData();
-                        }}
+                        onClick={() => updateAndRefresh(`/fines/${r.id}/settle`, { method: "POST", body: { status: "paid" } })}
                       >
                         {t("dashboard.settlePaid")}
                       </button>
                       <button
                         type="button"
                         className="btn-sm"
-                        onClick={async () => {
-                          await apiFetch(`/fines/${r.id}/settle`, { method: "POST", body: { status: "waived" } });
-                          await loadData();
-                        }}
+                        onClick={() => updateAndRefresh(`/fines/${r.id}/settle`, { method: "POST", body: { status: "waived" } })}
                       >
                         {t("dashboard.settleWaived")}
                       </button>

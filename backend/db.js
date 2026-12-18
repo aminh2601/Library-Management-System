@@ -14,13 +14,18 @@ function getDbName() {
 }
 
 function getBaseConfig() {
+  const local = ["localhost", "127.0.0.1", "::1"].includes(env.DB_HOST || "localhost");
   return {
+    allowPublicKeyRetrieval: local && !env.VERCEL,
     host: env.DB_HOST || "127.0.0.1",
-    allowPublicKeyRetrieval: true,
+    ssl: env.VERCEL || env.DB_TLS === "true" || !local
+      ? { rejectUnauthorized: true, verifyIdentity: true, ca: env.DB_TLS_CA?.replace(/\\n/g, "\n") }
+      : undefined,
+    connectTimeout: 5000,
     port: Number(env.DB_PORT || 3306),
     dateStrings: true,
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: env.VERCEL ? 2 : 10, queueLimit: 32,
   };
 }
 
@@ -71,10 +76,6 @@ async function withTx(pool, fn) {
   }
 }
 
-async function setAesMode(conn) {
-  await conn.query("SET SESSION block_encryption_mode = 'aes-256-cbc'");
-}
-
 function getFieldEncKey() {
   const key = env.FIELD_ENC_KEY || "";
   if (!key) return null;
@@ -115,7 +116,6 @@ module.exports = {
   pool: pools.admin,
   poolForUser,
   withTx,
-  setAesMode,
   getFieldEncKey,
   hash,
   verifyPassword,

@@ -3,8 +3,10 @@ const helmet = require("helmet");
 const { createHmac, randomBytes, timingSafeEqual } = require("node:crypto");
 const { CATEGORIES, PUBLISHERS, BOOKS, DIGITAL_CONTENTS } = require("../database/catalog-data");
 
-const DEMO_SECRET = process.env.DEMO_SESSION_SECRET || "folio-vercel-preview-hmac-key";
-const DEMO_PASSWORD = process.env.DEMO_ACCOUNT_PASSWORD || "FolioDemo2026!";
+const { hash, verifyPassword } = require("./db");
+const DEMO_SECRET = randomBytes(32);
+const DEMO_PASSWORD = hash(process.env.DEMO_ACCOUNT_PASSWORD?.length >= 16
+  ? process.env.DEMO_ACCOUNT_PASSWORD : randomBytes(32).toString("hex"));
 
 class ApiError extends Error {
   constructor(status, message) {
@@ -442,14 +444,6 @@ function attachUser(req, _res, next) {
     const u = store.users.find((x) => x.id === Number(claims.uid) && x.active);
     if (u) {
       req.user = { id: u.id, name: u.name, email: u.email, role: u.role, active: true };
-    } else {
-      req.user = {
-        id: Number(claims.uid),
-        name: claims.name,
-        email: claims.email,
-        role: claims.role || "member",
-        active: true,
-      };
     }
   }
   next();
@@ -522,6 +516,7 @@ app.use(
     },
   }),
 );
+app.use("/api", require("./middleware/origin"));
 app.use(express.json({ limit: "256kb" }));
 app.use("/api", (_req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -533,43 +528,19 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "folio-api", mode: "vercel-demo" });
 });
 
-// Auth endpoints
-app.post("/api/register", (req, res) => {
-  const { name, email, password, preferred_lang, phone, role } = req.body || {};
-  check(role === undefined || role === "member", "Cannot self-register with an elevated role", 403);
-  const cleanName = str(name, 120, "name");
-  const cleanEmail = emailStr(email);
-  const cleanPassword = str(password, 128, "password");
-  check(cleanPassword.length >= 12, "Use at least 12 characters for password", 400);
-  check(!store.users.some((u) => u.email === cleanEmail), "Email is already registered", 409);
-
-  const user = {
-    id: store.nextIds.user++,
-    name: cleanName,
-    email: cleanEmail,
-    password: cleanPassword,
-    role: "member",
-    active: true,
-    bio: "",
-    avatar_url: null,
-    preferred_lang: preferred_lang === "en" ? "en" : "vi",
-    profile_public: false,
-    phone: optStr(phone, 32) || null,
-    created_at: isoTs(0),
-  };
-  store.users.push(user);
-  audit(user.id, "user_registered", "users", user.id, { role: "member" });
-  setSessionCookie(res, user);
-  const { password: _p, ...safe } = user;
-  res.status(201).json({ user: safe });
+// Public preview accepts only seeded sign-ins and logout.
+app.use("/api", (req, res, next) => {
+  if (["GET", "HEAD"].includes(req.method) ||
+      (req.method === "POST" && ["/login", "/logout"].includes(req.path))) return next();
+  res.status(403).json({ error: "Read-only demo" });
 });
-
-app.post("/api/login", (req, res) => {
+app.use("/api/login", require("express-rate-limit").rateLimit({ windowMs: 60000, limit: 10 }));
+app.post("/api/login", async (req, res) => {
   const cleanEmail = emailStr(req.body?.email);
   const rawPassword = req.body?.password;
   check(typeof rawPassword === "string" && rawPassword.length > 0 && rawPassword.length <= 128, "Invalid password", 400);
   const user = store.users.find((u) => u.email === cleanEmail && u.active);
-  check(user && user.password === rawPassword, "Invalid credentials", 401);
+  check(await verifyPassword(rawPassword, await DEMO_PASSWORD) && user, "Invalid credentials", 401);
   setSessionCookie(res, user);
   const { password: _p, ...safe } = user;
   res.json({ user: safe });
@@ -578,22 +549,6 @@ app.post("/api/login", (req, res) => {
 app.post("/api/logout", (_req, res) => {
   res.clearCookie("sid");
   res.json({ ok: true });
-});
-
-app.post("/api/password/forgot", (req, res) => {
-  emailStr(req.body?.email);
-  res.json({
-    message: "If an account exists for that email, a password reset link has been sent.",
-    previewToken: randomBytes(16).toString("hex"),
-  });
-});
-
-app.post("/api/password/reset", (req, res) => {
-  str(req.body?.token, 128, "token");
-  const newPass = str(req.body?.password, 128, "password");
-  check(newPass.length >= 12, "Use at least 12 characters for password", 400);
-  res.clearCookie("sid");
-  res.json({ message: "Password updated. Please sign in with your new password." });
 });
 
 app.get("/api/me", requireAuth, (req, res) => {

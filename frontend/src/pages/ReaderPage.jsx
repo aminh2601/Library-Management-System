@@ -56,15 +56,13 @@ export function ReaderPage() {
           setChapterData(contentRes);
           activeChapterIdRef.current = targetId;
 
-          const savedScroll = Number(contentRes.progress?.position_value || 0);
-          if (savedScroll > 0) {
-            requestAnimationFrame(() => {
-              window.scrollTo({ top: savedScroll, behavior: "instant" });
-            });
-          } else {
-            window.scrollTo({ top: 0, behavior: "instant" });
-          }
+          const fraction = Number(contentRes.progress?.progress_percent || 0) / 100;
+          requestAnimationFrame(() => {
+            if (active) window.scrollTo({ top: fraction * Math.max(0, document.documentElement.scrollHeight - window.innerHeight), behavior: "instant" });
+          });
         }
+      } catch {
+        if (active) setChapterData(null);
       } finally {
         if (active) setLoading(false);
       }
@@ -79,9 +77,9 @@ export function ReaderPage() {
       if (!user || !chapterId) return;
       const docHeight = Math.max(
         document.documentElement.scrollHeight - window.innerHeight,
-        1,
+        0,
       );
-      const pct = Math.min(100, Math.max(0, (scrollY / docHeight) * 100));
+      const pct = !docHeight ? 100 : Math.min(100, Math.max(0, (scrollY / docHeight) * 100));
       try {
         await apiFetch(`/me/progress/${chapterId}`, {
           method: "PUT",
@@ -93,7 +91,7 @@ export function ReaderPage() {
         });
         setSavedNotice(t("reader.progressSaved"));
       } catch {
-        // ignore transient error
+        setSavedNotice(t("reader.failed"));
       }
     },
     [user, t],
@@ -101,7 +99,7 @@ export function ReaderPage() {
 
   // Throttled scroll tracking
   useEffect(() => {
-    if (!user || !chapterData?.chapter) return;
+    if (loading || !user || !chapterData?.chapter) return;
     const chId = chapterData.chapter.id;
     const onScroll = () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -109,12 +107,15 @@ export function ReaderPage() {
         persistProgress(chId, window.scrollY);
       }, 800);
     };
+    onScroll();
+    window.addEventListener("resize", onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.removeEventListener("resize", onScroll);
       window.removeEventListener("scroll", onScroll);
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [user, chapterData, persistProgress]);
+  }, [user, chapterData, persistProgress, fontSize, loading]);
 
   const switchChapter = (chId) => {
     if (user && activeChapterIdRef.current) {
@@ -125,7 +126,7 @@ export function ReaderPage() {
   };
 
   if (loading) return <div className="panel muted">{t("common.loading")}</div>;
-  if (!edition || !chapterData?.chapter) return <div className="alert-error">Chapter not found</div>;
+  if (!edition || !chapterData?.chapter) return <div className="alert-error" role="alert">{t("reader.loadFailed")}</div>;
 
   const ch = chapterData.chapter;
   const idx = chapters.findIndex((c) => c.id === ch.id);
@@ -137,12 +138,10 @@ export function ReaderPage() {
       {/* Reader Toolbar */}
       <div className="panel" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Link to={`/books/${edition.book_id}`}>
-            <button type="button" className="btn-sm">
+          <Link to={`/books/${edition.book_id}`} data-button="" className="btn-sm">
               <ArrowLeft size={15} />
               <span>{t("reader.backToBook")}</span>
-            </button>
-          </Link>
+            </Link>
           <button type="button" className="btn-sm" onClick={() => setTocOpen((v) => !v)}>
             <List size={15} />
             <span>{t("reader.toc")}</span>
@@ -162,16 +161,16 @@ export function ReaderPage() {
           </select>
 
           <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <button type="button" className="btn-sm" aria-label="Decrease font size" onClick={() => setFontSize((s) => Math.max(14, s - 2))}>
+            <button type="button" className="btn-sm" aria-label="A- Decrease font size" onClick={() => setFontSize((s) => Math.max(14, s - 2))}>
               A-
             </button>
             <span className="muted" style={{ fontSize: 12, minWidth: 32, textAlign: "center" }}>{fontSize}px</span>
-            <button type="button" className="btn-sm" aria-label="Increase font size" onClick={() => setFontSize((s) => Math.min(28, s + 2))}>
+            <button type="button" className="btn-sm" aria-label="A+ Increase font size" onClick={() => setFontSize((s) => Math.min(28, s + 2))}>
               A+
             </button>
           </div>
 
-          {savedNotice && <span className="badge badge-success">{savedNotice}</span>}
+          {savedNotice && <span role="status" className="badge">{savedNotice}</span>}
         </div>
       </div>
 

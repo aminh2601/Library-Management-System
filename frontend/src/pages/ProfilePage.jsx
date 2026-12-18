@@ -28,9 +28,7 @@ export function MyProfilePage() {
   if (!user) {
     return (
       <div className="panel">
-        <Link to="/login?returnTo=/profile">
-          <button type="button" className="btn-amber">{t("nav.signIn")}</button>
-        </Link>
+        <Link to="/login?returnTo=/profile" data-button="" className="btn-amber">{t("nav.signIn")}</Link>
       </div>
     );
   }
@@ -62,9 +60,7 @@ export function MyProfilePage() {
     <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 640 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <h1 style={{ margin: 0 }}>{t("profile.myProfile")}</h1>
-        <Link to={`/profiles/${user.id}`}>
-          <button type="button" className="btn-sm">{t("profile.viewPublicProfile")}</button>
-        </Link>
+        <Link to={`/profiles/${user.id}`} data-button="" className="btn-sm">{t("profile.viewPublicProfile")}</Link>
       </div>
 
       {error && <div className="alert-error" role="alert">{error}</div>}

@@ -118,10 +118,13 @@ async function setup(options = {}) {
     );
   }
 
+  const hosts = (options.port ? "127.0.0.1" : env.DB_ACCOUNT_HOST || "127.0.0.1").split(",").map(h => h.trim());
+  if (hosts.some(h => !/^[a-zA-Z0-9.:-]+$/.test(h))) throw Error("Use exact DB_ACCOUNT_HOST addresses");
   const db = await mysql.createConnection({
+    socketPath: options.port ? undefined : env.MYSQL_SETUP_SOCKET,
     ...config,
     port: options.port || config.port,
-    user: "root",
+    user: options.port ? "root" : env.MYSQL_SETUP_USER || "root",
     password: rootPassword,
     multipleStatements: true,
   });
@@ -186,13 +189,13 @@ async function setup(options = {}) {
       ["folio_auth", "folio_auth_role", env.DB_AUTH_PASSWORD || dbPassword],
     ];
 
-    for (const [user, role, pwd] of roleAccounts) {
-      await db.query(`CREATE USER IF NOT EXISTS ?@'127.0.0.1' IDENTIFIED BY ?`, [
-        user,
-        pwd,
-      ]);
-      await db.query(`GRANT ? TO ?@'127.0.0.1'`, [role, user]);
-      await db.query(`SET DEFAULT ROLE ? TO ?@'127.0.0.1'`, [role, user]);
+    for (const host of hosts) {
+      const tls = ["127.0.0.1", "localhost", "::1"].includes(host) ? "" : " REQUIRE SSL";
+      for (const [user, role, pwd] of roleAccounts) {
+        await db.query(`CREATE USER IF NOT EXISTS ?@? IDENTIFIED BY ?${tls}`, [user, host, pwd]);
+        await db.query("GRANT ? TO ?@?", [role, user, host]);
+        await db.query("SET DEFAULT ROLE ? TO ?@?", [role, user, host]);
+      }
     }
   } finally {
     await db.end();

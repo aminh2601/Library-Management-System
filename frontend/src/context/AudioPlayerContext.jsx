@@ -2,10 +2,18 @@ import React, { createContext, useContext, useState, useRef, useEffect, useCallb
 import { apiFetch } from "../api";
 import { useAuth } from "./AuthContext";
 
+import { useI18n } from "../i18n";
+
 const AudioPlayerContext = createContext(null);
 
 export function AudioPlayerProvider({ children }) {
   const { user } = useAuth();
+  return <Player key={user?.id ?? "guest"} user={user}>{children}</Player>;
+}
+
+function Player({ children, user }) {
+  const { t } = useI18n();
+  const [saveFailed, setSaveFailed] = useState(false);
   const audioRef = useRef(null);
 
   const [track, setTrack] = useState(null); // { book, edition, chapters, index }
@@ -36,8 +44,9 @@ export function AudioPlayerProvider({ children }) {
             completed: pct >= 98,
           },
         });
+        setSaveFailed(false);
       } catch {
-        // ignore transient save errors during playback
+        setSaveFailed(true);
       }
     },
     [user],
@@ -272,6 +281,7 @@ export function AudioPlayerProvider({ children }) {
         selectChapter,
       }}
     >
+      {saveFailed && <div role="alert">{t("reader.failed")}</div>}
       {children}
       {/* Single persistent audio element mounted at root layout level */}
       <audio

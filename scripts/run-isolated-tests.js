@@ -1,6 +1,8 @@
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const { startIsolatedMySQL } = require("./isolated-mysql");
+process.env.DB_HOST = "127.0.0.1";
+process.env.DB_NAME = "library";
 const { setup } = require("../backend/setup");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -26,13 +28,18 @@ async function main() {
     const exitCode = await new Promise((resolve) => {
       const child = spawn(
         process.execPath,
-        ["--test", "tests/library.test.js", "tests/concurrency.test.js", "tests/security.test.js", "tests/reports.test.js", "tests/features-p1-and-digital.test.js"],
+        process.argv.includes("--browser") ? ["--test", "tests/browser.cjs"] : ["--test", "--test-concurrency=1", "tests/deployment.test.js", "tests/discovery.test.js", "tests/library.test.js", "tests/concurrency.test.js", "tests/security.test.js", "tests/restart.test.js", "tests/reports.test.js", "tests/features-p1-and-digital.test.js"],
         {
           cwd: ROOT,
           stdio: "inherit",
           env: {
             ...process.env,
             TEST_LIBRARY: "yes",
+            NODE_ENV: "test",
+            VERCEL: "",
+            PUBLIC_ORIGIN: "",
+            COOKIE_SECURE: "false",
+            FOLIO_VERCEL_DEMO: "0",
             DB_HOST: "127.0.0.1",
             DB_PORT: String(inst.port),
             DB_NAME: "library",
@@ -48,6 +55,29 @@ async function main() {
       child.on("close", (code) => resolve(code ?? 1));
     });
 
+    if (!exitCode && !process.argv.includes("--browser")) {
+      const { execFileSync } = require("node:child_process");
+      const { readFileSync } = require("node:fs");
+      const client = path.join(process.env.MYSQL_BIN_DIR || "/usr/local/mysql/bin", "mysql");
+      const migration = readFileSync(path.join(ROOT, "database/migrate_v2_to_v3.sql"), "utf8");
+      const result = execFileSync(client, ["--no-defaults", "-h127.0.0.1", "-P" + inst.port, "-uroot", "-N", "library"], {
+        cwd: ROOT, encoding: "utf8",
+        input: `ALTER TABLE fines ADD member_id INT;
+          UPDATE fines f JOIN loans l ON l.id=f.loan_id SET f.member_id=l.member_id;
+          ALTER TABLE fines MODIFY member_id INT NOT NULL, ADD INDEX idx_fines_member_status(member_id,status),
+            ADD CONSTRAINT fk_fines_member FOREIGN KEY (member_id) REFERENCES users(id);
+          SET @before=(SELECT COUNT(*) FROM fines);
+          ${migration}
+          SOURCE database/migrate_v3_to_v4.sql
+          SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='library' AND table_name='loans' AND index_name='idx_loans_copy';
+          SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='library' AND table_type='BASE TABLE';
+          SELECT @before>0 AND @before=COUNT(*) FROM fines;
+          SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='library' AND table_name='fines' AND column_name='member_id';
+        `,
+      });
+      require("node:assert/strict").deepEqual(result.trim().split(/\s+/).slice(-4), ["3","28","1","0"]);
+      console.log("Fine and index migrations verified");
+    }
     process.exitCode = exitCode;
   } finally {
     await inst.stop();

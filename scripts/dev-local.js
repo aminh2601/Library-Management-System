@@ -1,3 +1,4 @@
+const { randomBytes } = require("node:crypto");
 const { once } = require("node:events");
 const { startIsolatedMySQL } = require("./isolated-mysql");
 
@@ -18,9 +19,9 @@ async function listenWithFallback(app, preferredPort = 3000) {
 async function main() {
   const inst = await startIsolatedMySQL();
 
-  const dbPassword = "folio_local_demo_2026";
+  const dbPassword = randomBytes(24).toString("hex");
   const adminEmail = "admin@folio.local";
-  const adminPassword = "FolioDemo2026!";
+  const adminPassword = randomBytes(16).toString("base64url");
 
   process.env.DB_HOST = "127.0.0.1";
   process.env.DB_PORT = String(inst.port);
@@ -29,7 +30,7 @@ async function main() {
   process.env.ADMIN_EMAIL = adminEmail;
   process.env.ADMIN_PASSWORD = adminPassword;
   process.env.FIELD_ENC_KEY =
-    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    randomBytes(32).toString("hex");
 
   const { setup } = require("../backend/setup");
   await setup({

@@ -1,29 +1,35 @@
-﻿# Folio — MySQL 9.7 Database Design (3NF)
+﻿# Folio — Database Design and Normalization Review
 
-## 1. Entity-Relationship Diagram (27 Tables)
+## 1. Entity-Relationship Diagram (28 Tables)
 
 ```mermaid
 erDiagram
+  auth_limits {
+    binary bucket PK
+    bigint window_start
+    int hits
+  }
   roles ||--o{ users : grants
   users ||--o{ sessions : owns
   users ||--o{ password_reset_tokens : requests
   users ||--o{ loans : borrows
   users ||--o{ reservations : queues
   users ||--o{ renewals : triggers
-  users ||--o{ fines : owes
+  users |o--o{ fines : settles
   users ||--o{ reading_progress : tracks
   users ||--o{ favorites : saves
   users ||--o{ reviews : writes
   users ||--o{ collections : curates
-  users ||--o{ user_follows : follows
+  users ||--o{ user_follows : follower
+  users ||--o{ user_follows : target
   users ||--o{ author_follows : subscribes
-  users ||--o{ audit_logs : performs
+  users |o--o{ audit_logs : performs
   users ||--o{ notifications : receives
 
-  publishers ||--o{ books : publishes
-  books ||--|{ book_authors : credits
+  publishers |o--o{ books : publishes
+  books ||--o{ book_authors : credits
   authors ||--o{ book_authors : writes
-  books ||--|{ book_categories : classifies
+  books ||--o{ book_categories : classifies
   categories ||--o{ book_categories : groups
   books ||--o{ copies : stocks
   books ||--o{ reservations : queues
@@ -35,7 +41,7 @@ erDiagram
   copies ||--o{ loans : circulates
   loans ||--o{ renewals : extends
   loans ||--o{ fines : incurs
-  digital_editions ||--|{ chapters : contains
+  digital_editions ||--o{ chapters : contains
   chapters ||--o{ reading_progress : records
   collections ||--o{ collection_items : includes
   authors ||--o{ author_follows : followed_by
@@ -43,7 +49,7 @@ erDiagram
 
 ---
 
-## 2. Data Dictionary (All 27 Tables)
+## 2. Data Dictionary (All 28 Tables)
 
 ### Identity & Security
 | Table | Columns & Types (Summary) | Keys, Constraints & Delete Rules | Index Rationale |
@@ -52,6 +58,7 @@ erDiagram
 | `users` | `id INT`, `name VARCHAR(120)`, `email VARCHAR(180)`, `password_hash VARCHAR(200)`, `role VARCHAR(16)`, `active BOOLEAN`, `bio VARCHAR(500)`, `avatar_url VARCHAR(255)`, `preferred_lang ENUM('en','vi')`, `phone_enc VARBINARY(255)`, `phone_iv VARBINARY(16)`, `profile_public BOOLEAN`, `created_at`, `updated_at` | PK(`id`), UNIQUE(`email`), FK(`role`→`roles.name` RESTRICT) | `idx_users_role_active(role, active)` accelerates member/staff filtering |
 | `sessions` | `token CHAR(64)`, `user_id INT`, `expires DATETIME`, `created_at` | PK(`token`), FK(`user_id`→`users.id` CASCADE) | `idx_sessions_expires(expires)` supports expired-session cleanup; `idx_sessions_user(user_id)` supports bulk revocation |
 | `password_reset_tokens` | `token_hash CHAR(64)`, `user_id INT`, `expires_at DATETIME`, `used_at DATETIME`, `created_at` | PK(`token_hash`), FK(`user_id`→`users.id` CASCADE) | `idx_prt_expires`, `idx_prt_user` |
+| `auth_limits` | `bucket BINARY(32)`, `window_start BIGINT UNSIGNED`, `hits INT UNSIGNED` | PK(`bucket`), no FK, all required | `idx_limit_window` for cleanup |
 
 ### Catalog & Digital Content
 | Table | Columns & Types (Summary) | Keys, Constraints & Delete Rules | Index Rationale |
@@ -70,11 +77,11 @@ erDiagram
 | Table | Columns & Types (Summary) | Keys, Constraints & Delete Rules | Index Rationale |
 |---|---|---|---|
 | `copies` | `id INT`, `book_id INT`, `barcode VARCHAR(32)`, `shelf_location VARCHAR(32)`, `status ENUM('available','lost','damaged','retired')`, `created_at` | PK(`id`), UNIQUE(`barcode`), FK(`book_id` CASCADE) | `idx_copies_book_status(book_id, status)` accelerates availability counts |
-| `loans` | `id INT`, `copy_id INT`, `member_id INT`, `borrowed DATE`, `due DATE`, `returned DATE`, `status ENUM('open','returned','lost')`, `open_copy INT GENERATED STORED` | PK(`id`), UNIQUE(`open_copy`), FK(`copy_id` RESTRICT), FK(`member_id` RESTRICT), CHECK(`due >= borrowed`), CHECK(`returned IS NULL OR returned >= borrowed`), CHECK(status/returned consistency) | `idx_loans_member_borrowed(member_id, borrowed)` (451.3x speedup on 100k loans), `idx_loans_returned_due`, `idx_loans_borrowed`, `idx_loans_copy` |
+| `loans` | `id INT`, `copy_id INT`, `member_id INT`, `borrowed DATE`, `due DATE`, `returned DATE`, `status ENUM('open','returned','lost')`, `open_copy INT GENERATED STORED` | PK(`id`), UNIQUE(`open_copy`), FK(`copy_id` RESTRICT), FK(`member_id` RESTRICT), CHECK(`due >= borrowed`), CHECK(`returned IS NULL OR returned >= borrowed`), CHECK(status/returned consistency) | `idx_loans_member_borrowed(member_id, borrowed)`, `idx_loans_returned_due`, `idx_loans_borrowed`, `idx_loans_copy(copy_id,member_id,borrowed)` |
 | `reservations` | `id INT`, `book_id INT`, `member_id INT`, `created TIMESTAMP` | PK(`id`), UNIQUE(`book_id, member_id`), FK(`book_id` CASCADE), FK(`member_id` CASCADE) | `idx_res_book_id(book_id, id)` enforces FIFO queue lookup |
 | `library_policies` | `policy_key VARCHAR(64)`, `policy_value VARCHAR(120)`, `description VARCHAR(255)`, `updated_at` | PK(`policy_key`) | Key-value business rules without hardcoding |
 | `renewals` | `id INT`, `loan_id INT`, `renewed_by INT`, `old_due DATE`, `new_due DATE`, `renewed_at` | PK(`id`), FK(`loan_id` CASCADE), FK(`renewed_by` RESTRICT), CHECK(`new_due > old_due`) | `idx_renewals_loan(loan_id)` checks renewal quota |
-| `fines` | `id INT`, `loan_id INT`, `member_id INT`, `fine_type ENUM('overdue','lost')`, `amount DECIMAL(12,2)`, `currency CHAR(3)`, `status ENUM('unpaid','paid','waived')`, `created_at`, `settled_at`, `settled_by`, `notes` | PK(`id`), UNIQUE(`loan_id, fine_type`), CHECK(`amount > 0`), FK(`loan_id` RESTRICT), FK(`member_id` RESTRICT), FK(`settled_by` SET NULL) | `idx_fines_member_status(member_id, status)` filters unpaid fines |
+| `fines` | `id INT`, `loan_id INT`, `fine_type ENUM('overdue','lost')`, `amount DECIMAL(12,2)`, `currency CHAR(3)`, `status ENUM('unpaid','paid','waived')`, `created_at`, `settled_at`, `settled_by`, `notes` | PK(`id`), UNIQUE(`loan_id, fine_type`), CHECK(`amount > 0`), FK(`loan_id` RESTRICT), FK(`settled_by` SET NULL) | Unique index starts with loan_id |
 
 ### Community & Governance
 | Table | Columns & Types (Summary) | Keys, Constraints & Delete Rules | Index Rationale |
@@ -90,19 +97,48 @@ erDiagram
 
 ---
 
-## 3. Candidate Keys, Functional Dependencies & 3NF Verification
+## 3. Candidate Keys, Functional Dependencies & Normalization Review
 
-Every table satisfies **1NF** (atomic attributes, no repeating groups—authors and categories are decomposed into `book_authors` and `book_categories`), **2NF** (all non-key attributes depend on the full candidate key, e.g. `reading_progress(user_id, chapter_id) → {position_value, progress_percent, completed, updated_at}`), and **3NF** (no transitive dependencies among non-key attributes):
+A determinant in the second column implies every other column in that row, including alternative identifiers. Semicolons separate candidate keys. Parentheses denote a single composite key. The dictionary lists the dependent attributes explicitly. This is a minimal-key description of the dependencies under the stated business rules, excluding physical generated expressions.
 
-- `users`: Candidate keys `{id}`, `{email}`. All non-key columns (`name`, `password_hash`, `role`, `active`, `bio`, `preferred_lang`, `phone_enc`, `phone_iv`, `profile_public`) depend solely on `id`. `role` metadata lives in `roles`.
-- `books`: Candidate keys `{id}`, `{isbn}` (when non-NULL). Publisher attributes (`country`, `website`) live in `publishers` rather than `books`, eliminating `books.id → publisher_id → publisher.country`.
-- `copies`: Candidate keys `{id}`, `{barcode}`. Physical location/status depends on `copy.id`; bibliographic metadata stays in `books`.
-- `loans`: Candidate keys `{id}`, `{open_copy}` (partial uniqueness when open). `member_id`, `copy_id`, `borrowed`, `due`, `returned`, `status` depend directly on `loans.id`; `open_copy` is a deterministic generated column `IF(returned IS NULL AND status = 'open', copy_id, NULL)` enforcing at most one open loan per physical copy.
-- `fines`: Candidate keys `{id}`, `{loan_id, fine_type}`. `member_id` is stored alongside `loan_id` for indexed member fine totals while `uq_fine_loan_type` prevents duplicate `'overdue'` or `'lost'` charges per loan.
-- `digital_editions` & `chapters` & `reading_progress`: `book_id` → `digital_editions(id)` → `chapters(id)` cleanly separates format metadata (`narrator`, `license_info`) from chapter payload (`content_text`, `audio_url`), avoiding NULL repetition across chapters.
-- **Derived Values Not Stored Redundantly:** Available copy counts, popularity, overdue status (`returned IS NULL AND due < CURDATE()`), and average ratings are computed in `catalog` and `copy_availability` views or `GET /api/reports/loans` using per-book subqueries/CTEs so multi-author and multi-category joins never double-count.
+| Relation | Determinants | Dependency or boundary |
+|---|---|---|
+| roles | name | Only the key, no non-key facts |
+| users | id; email | Account and preference facts, including its encrypted phone |
+| sessions | token | Owner and expiry, many sessions per owner |
+| password_reset_tokens | token_hash | Owner, validity and consumption time |
+| auth_limits | bucket | One current time window and counter per hashed scope |
+| publishers | id; name | Country and website for a publisher |
+| authors | id; name | Biography and attribution. The name constraint prevents namesakes |
+| categories | id; name; slug | Category description and identifiers |
+| books | id | Bibliography, publisher reference and replacement policy. Nullable ISBN is only conditionally unique |
+| book_authors | (book_id,author_id) | Membership only |
+| book_categories | (book_id,category_id) | Primary designation belongs to the association |
+| copies | id; barcode | One title, shelf and physical condition per copy |
+| loans | id | Borrower, copy, dates and resolution for one event |
+| reservations | id; (book_id,member_id) | One live entry per pair. Position is computed by earlier IDs |
+| library_policies | policy_key | Current value, description and modification time |
+| renewals | id | One change and its actor. A loan admits multiple changes |
+| fines | id; (loan_id,fine_type) | Amount, settlement and notes for one charge. Borrower follows from loans |
+| digital_editions | id; (book_id,format,language) | Edition metadata. Multiple narrations in one language require revisiting uniqueness |
+| chapters | id; (edition_id,chapter_number) | Content and media metadata within one edition |
+| reading_progress | (user_id,chapter_id) | Reader-specific position, percent, completion and time |
+| favorites | (user_id,book_id) | Time of saving this title |
+| reviews | id; (user_id,book_id) | Rating, body and dates of a reader's single review |
+| user_follows | (follower_id,following_id) | Creation time of the directed edge |
+| author_follows | (user_id,author_id) | Subscription time |
+| collections | id | Owner, description, title and visibility. Titles can repeat |
+| collection_items | (collection_id,book_id) | Item order and time of inclusion |
+| audit_logs | id | Actor, event, subject, payload and time. A subject admits many events |
+| notifications | id | Recipient, message and read flag of a single delivery |
 
----
+**1NF.** Each row has one value per domain. Repeated author credits, classifications, chapters and collection memberships have their own rows. JSON is a single opaque audit snapshot. Queryable relationships belong in relational columns.
+
+**2NF.** Single-column keys have no proper nonempty subset. For composite keys, neither participant determines the association properties. A book can have different positions on different shelves and two readers can have different progress for one chapter. Edition metadata depends on the complete title, format and language combination. Chapter numbering restarts per edition. The loan alone determines its borrower, so the old fine table violated 2NF with respect to its alternate key. The current design obtains that fact by joining loans.
+
+**3NF.** For each nontrivial logical dependency listed above the determinant is a superkey. Publisher descriptions, role definitions, users and book facts are stored separately from referencing events. Historical charges and renewal due dates are event snapshots, independent of later policy changes. Foreign keys by themselves do not imply uniqueness. This argument relies on the listed dependencies, including the enforced author and publisher name assumptions.
+
+**Physical exceptions.** The generated loan column open_copy is determined by copy_id, status and returned, a non-key determinant. Its nullable unique index enforces exclusivity only on open loans. Treat this as a derived enforcement column outside the logical proof. Stored chapter word counts and edition durations may be derived under a particular import convention. If exact derivation is required, regenerate and reconcile them whenever content changes. Progress percentages are client snapshots because viewport geometry and listening duration vary. The schema permits several primary categories and duplicate collection sort positions. Neither is an alternate key. The audit subject is polymorphic and cannot be checked by a single foreign key.
 
 ## 4. Triple-Format Walkthrough (*Pride and Prejudice*, `books.id = 1`)
 
@@ -114,9 +150,17 @@ Every table satisfies **1NF** (atomic attributes, no repeating groups—authors 
 
 ---
 
-## 5. `SHOW CREATE TABLE` Cross-Check (MySQL 9.7.2)
+## 5. Reproducing the schema check
 
-Verified against a live MySQL 9.7.2 instance (`SHOW FULL TABLES` = 27 base tables + 3 views: `catalog`, `public_profiles`, `copy_availability`):
-- `books.isbn` confirmed `varchar(20) DEFAULT NULL` with `UNIQUE KEY isbn (isbn)` and `FULLTEXT KEY ft_books_title_desc (title, description)`.
-- `loans.open_copy` confirmed `int GENERATED ALWAYS AS (if(((returned is null) and (status = _utf8mb4'open')),copy_id,NULL)) STORED` with `UNIQUE KEY open_copy (open_copy)` and all three `CHECK` constraints (`chk_loans_due`, `chk_loans_returned`, `chk_loans_status`).
-- `users` confirmed `phone_enc varbinary(255)`, `phone_iv varbinary(16)`, `preferred_lang enum('en','vi') DEFAULT 'vi'`.
+The isolated runner checks the number of base tables and index columns after migration. Use these commands for manual inspection in the selected database.
+
+~~~sql
+SHOW FULL TABLES;
+SHOW CREATE TABLE loans;
+SHOW CREATE TABLE fines;
+SHOW CREATE TABLE users;
+SELECT table_name,index_name,GROUP_CONCAT(column_name ORDER BY seq_in_index) AS key_columns
+FROM information_schema.statistics
+WHERE table_schema=DATABASE() AND non_unique=0
+GROUP BY table_name,index_name;
+~~~

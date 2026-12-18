@@ -17,7 +17,9 @@ import {
   ForgotPasswordPage,
   ResetPasswordPage,
 } from "./pages/AuthPages";
-import { StaffDashboardPage } from "./pages/StaffDashboardPage";
+const StaffDashboardPage = React.lazy(() =>
+  import("./pages/StaffDashboardPage").then(module => ({ default: module.StaffDashboardPage })),
+);
 
 export default function App() {
   return (
@@ -40,7 +42,7 @@ export default function App() {
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
-                <Route path="/dashboard" element={<StaffDashboardPage />} />
+                <Route path="/dashboard" element={<React.Suspense fallback={<progress />}><StaffDashboardPage /></React.Suspense>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>

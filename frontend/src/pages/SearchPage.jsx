@@ -11,32 +11,34 @@ export function SearchPage() {
   const [q, setQ] = useState(searchParams.get("q") || "");
   const [format, setFormat] = useState(searchParams.get("format") || "");
   const [category, setCategory] = useState(searchParams.get("category") || "");
-  const [sort, setSort] = useState(searchParams.get("sort") || "title");
+  const [sort, setSort] = useState(searchParams.get("sort") || (searchParams.get("q") ? "relevance" : "title"));
   const [availableOnly, setAvailableOnly] = useState(searchParams.get("availableOnly") === "true");
   const [page, setPage] = useState(Number(searchParams.get("page") || 1));
 
   const [items, setItems] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 1 });
   const [categories, setCategories] = useState([]);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setQ(searchParams.get("q") || "");
     setFormat(searchParams.get("format") || "");
     setCategory(searchParams.get("category") || "");
-    setSort(searchParams.get("sort") || "title");
+    setSort(searchParams.get("sort") || (searchParams.get("q") ? "relevance" : "title"));
     setAvailableOnly(searchParams.get("availableOnly") === "true");
     setPage(Number(searchParams.get("page") || 1));
   }, [searchParams]);
 
   useEffect(() => {
-    apiFetch("/categories").then((d) => setCategories(d.items || [])).catch(() => {});
+    apiFetch("/categories").then((d) => setCategories(d.items || [])).catch(() => setFailed(true));
   }, []);
 
   useEffect(() => {
     let active = true;
     (async () => {
       setLoading(true);
+      setFailed(false);
       try {
         const qs = new URLSearchParams();
         if (q.trim()) qs.set("q", q.trim());
@@ -51,6 +53,12 @@ export function SearchPage() {
         if (!active) return;
         setItems(data.items || []);
         setPagination(data.pagination || { page: 1, total: 0, totalPages: 1 });
+      } catch {
+        if (active) {
+          setFailed(true);
+          setItems([]);
+          setPagination({ page: 1, total: 0, totalPages: 1 });
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -73,6 +81,7 @@ export function SearchPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+        {failed && <span role="alert">{t("search.failed")}</span>}
         <h1 style={{ margin: 0, fontSize: 26 }}>{t("search.title")}</h1>
         <span className="muted" style={{ fontSize: 13 }}>
           {t("search.resultsCount", { count: pagination.total })}
@@ -113,6 +122,7 @@ export function SearchPage() {
         <label>
           {t("search.sort")}
           <select value={sort} onChange={(e) => updateFilter({ sort: e.target.value })}>
+            <option value="relevance">{t("search.relevance")}</option>
             <option value="title">{t("search.sortTitle")}</option>
             <option value="newest">{t("search.sortNewest")}</option>
             <option value="popular">{t("search.sortPopular")}</option>

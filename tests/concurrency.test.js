@@ -79,8 +79,9 @@ test(
     const winnerLoanId = resA.status === 201 ? resA.data.loan.id : resB.data.loan.id;
 
     // 2. Return once succeeds; double return blocked (409)
-    await admin("POST", `/loans/${winnerLoanId}/return`, {});
-    await admin("POST", `/loans/${winnerLoanId}/return`, {}, 409);
+    const returns = await Promise.all([1, 2].map(() =>
+      admin("POST", `/loans/${winnerLoanId}/return`, {}, null)));
+    assert.deepEqual(returns.map(r => r.status).sort(), [200, 409]);
 
     // 3. Invalid FK copy rejected cleanly (409)
     await admin(
@@ -110,6 +111,22 @@ test(
       [book.id],
     );
     assert.equal(resRow.member_id, m1);
+
+    // The queue already contains m1. A second reservation cannot displace it.
+    const [queued, blocked] = await Promise.all([
+      admin("POST", "/reservations", { book_id: book.id, member_id: m2 }, 201),
+      admin("POST", "/loans", { copy_id: copyId, member_id: m2, due: "2099-01-01" }, 409),
+    ]);
+    assert.ok(queued.data.reservation.id && blocked.data.error);
+    await admin("POST", "/reservations", { book_id: book.id, member_id: m2 }, 409);
+
+    const [[policy]] = await pools.admin.query("SELECT policy_value FROM library_policies WHERE policy_key='max_active_loans'");
+    const limit = Number(policy.policy_value);
+    const [copies] = await pools.admin.query("SELECT MIN(id) AS id FROM copies WHERE status='available' AND book_id <= 90 AND book_id NOT IN (SELECT book_id FROM reservations) GROUP BY book_id ORDER BY book_id DESC LIMIT ?", [limit + 1]);
+    const borrow = copy => admin("POST", "/loans", { copy_id: copy.id, member_id: m2, due: "2099-01-01" }, null);
+    for (const copy of copies.slice(0, -2)) assert.equal((await borrow(copy)).status, 201);
+    const race = await Promise.all(copies.slice(-2).map(borrow));
+    assert.deepEqual(race.map(r => r.status).sort(), [201, 409]);
 
     // 5. CHECK constraint rejects returned < borrowed directly at DB level
     const rootConn = await openRootConn(t);

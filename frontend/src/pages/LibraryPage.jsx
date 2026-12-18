@@ -55,9 +55,7 @@ export function LibraryPage() {
       <div className="panel" style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
         <h1 style={{ margin: 0 }}>{t("library.title")}</h1>
         <p className="muted" style={{ margin: 0 }}>{t("book.signInPrompt")}</p>
-        <Link to="/login?returnTo=/library">
-          <button type="button" className="btn-amber">{t("nav.signIn")}</button>
-        </Link>
+        <Link to="/login?returnTo=/library" data-button="" className="btn-amber">{t("nav.signIn")}</Link>
       </div>
     );
   }
@@ -130,7 +128,7 @@ export function LibraryPage() {
       </div>
 
       {tab === "loans" && (
-        <div className="data-table-wrap">
+        <div className="data-table-wrap" tabIndex={0}>
           <table className="data-table">
             <thead>
               <tr>
@@ -205,7 +203,7 @@ export function LibraryPage() {
       )}
 
       {tab === "fines" && (
-        <div className="data-table-wrap">
+        <div className="data-table-wrap" tabIndex={0}>
           <table className="data-table">
             <thead>
               <tr>

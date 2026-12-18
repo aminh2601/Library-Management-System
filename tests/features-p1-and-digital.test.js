@@ -115,7 +115,9 @@ test(
       await admin("POST", "/loans", { copy_id: copies[0].id, member_id: aId, due: futureDue.d }, 201)
     ).data.loan;
 
-    const renewed = await readerA("POST", `/loans/${loan1.id}/renew`, {});
+    const renewedRace = await Promise.all([1, 2].map(() => readerA("POST", `/loans/${loan1.id}/renew`, {}, null)));
+    assert.deepEqual(renewedRace.map(r => r.status).sort(), [200, 409]);
+    const renewed = renewedRace.find(r => r.status === 200);
     assert.notEqual(renewed.data.loan.due, loan1.due);
 
     // Second renewal exceeds max_renewals=1 -> 409
@@ -146,7 +148,9 @@ test(
     const overdueFineId = myFines.data.items[0].id;
 
     // Settle fine -> paid; settling twice fails (409)
-    const settled = await admin("POST", `/fines/${overdueFineId}/settle`, { status: "paid" });
+    const settledRace = await Promise.all([1, 2].map(() => admin("POST", `/fines/${overdueFineId}/settle`, { status: "paid" }, null)));
+    assert.deepEqual(settledRace.map(r => r.status).sort(), [200, 409]);
+    const settled = settledRace.find(r => r.status === 200);
     assert.equal(settled.data.fine.status, "paid");
     await admin("POST", `/fines/${overdueFineId}/settle`, { status: "paid" }, 409);
 
@@ -179,7 +183,11 @@ test(
     await readerA("PUT", `/me/favorites/${pride.id}`, {});
     let favs = await readerA("GET", "/me/favorites");
     assert.equal(favs.data.items.length, 1);
+    const search = await readerA("GET", "/books?q=Pride");
+    assert.ok(search.data.items.some(item => item.id === pride.id));
+    await readerA("GET", "/books?q=P");
     const recWarm = await readerA("GET", "/me/recommendations");
+    assert.ok(recWarm.data.items.length && recWarm.data.items.every(item => item.reason && item.id !== pride.id));
     assert.equal(recWarm.data.strategy, "personalized");
     await readerA("DELETE", `/me/favorites/${pride.id}`);
     favs = await readerA("GET", "/me/favorites");
