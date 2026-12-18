@@ -1,22 +1,20 @@
 # Folio release checks
 
-The public health endpoint reported vercel-demo during this review. No production data or deployment was changed.
+Production remains unverified. No live database or deployment was changed. Start with [hosting and Vercel](hosting.md).
 
-## Fresh hosted MySQL and Vercel
+## Release configuration
 
-1. Prefer a university-managed MySQL instance with backups or a small managed instance that permits roles, stored procedures, triggers, views and five runtime accounts. Check these privileges before selecting a free tier. Use an isolated server for each environment because role and account names are global. Require stable outbound IPs or a trusted private proxy. Allow only the setup client and runtime source through the firewall.
-2. From the repo root install with `npm ci` and `npm --prefix frontend ci`. Use Node 24. Copy .env.example to .env without overwriting existing secrets. Set DB_HOST to the certificate DNS name, DB_PORT, DB_NAME=library, DB_TLS=true and optionally DB_TLS_CA to the PEM chain. Remote and Vercel connections require verified TLS. Set DB_ACCOUNT_HOST to the exact source seen by MySQL for the runtime, not the database address. Provision additional exact hosts separately if necessary.
-3. For a fresh instance only, set MYSQL_SETUP_USER, MYSQL_ROOT_PASSWORD for that setup principal, ADMIN_EMAIL and a unique ADMIN_PASSWORD. Set a random DB_PASSWORD (16-100 alphanumeric, underscore or hyphen) and unique random DB_GUEST_PASSWORD, DB_READER_PASSWORD, DB_LIBRARIAN_PASSWORD, DB_ADMIN_PASSWORD and DB_AUTH_PASSWORD. Run `npm run setup` without demo users. Existing accounts are not rotated. Keep the definer account available for stored objects. Remove bootstrap credentials from the app environment.
-4. In Vercel use the repository root and vercel.json. Set DB_HOST, DB_PORT, DB_NAME, the five role passwords, DB_TLS_CA if needed, COOKIE_SECURE=true and a stable 64-hex FIELD_ENC_KEY for phones. Generate a new key only for new data with `node -p "require('crypto').randomBytes(32).toString('hex')"`. Budget up to ten pool connections per warm instance. Do not set FOLIO_VERCEL_DEMO, TEST_LIBRARY or setup credentials. For disposable preview only, FOLIO_VERCEL_DEMO=1 enables read-only sample data with optional DEMO_ACCOUNT_PASSWORD of 16+ characters. Never enter personal credentials there.
-5. Configure MAIL_WEBHOOK and MAIL_TOKEN for a trusted HTTPS endpoint accepting bearer-authenticated POST JSON with to, subject, text and relative resetUrl. Deliver the token only to the given address. Disable payload logging. Missing configuration yields 503. Delivery failures are logged generically to avoid disclosing account existence. Local development uses .mailbox. Verify delivery and configure shared edge throttling before launch. Express counters are per process.
-6. Deploy a preview with isolated MySQL. Verify /api/health returns 200 without demo mode. It probes every pool, not individual grants. Register a test reader, add a favorite and progress, redeploy and check the same session and records. Exercise staff checkout and return, then recovery and rejection of the old session. Repeat with production configuration after approval. Missing settings and failed probes must return 503.
+- The optional read-only preview requires FOLIO_VERCEL_DEMO=1 outside Vercel production. Set DEMO_ACCOUNT_PASSWORD to a unique value of 16 or more characters for seeded logins. Never enter personal credentials in preview.
+- For recovery set MAIL_WEBHOOK to an HTTPS endpoint and MAIL_TOKEN to a random bearer token of at least 32 characters. Production returns 503 when either is missing or invalid. The handler POSTs JSON containing to, subject, text and relative resetUrl. The recipient service must validate the bearer token, use a trusted base URL, deliver only to the requested address and suppress body logging. Redirects are blocked. A five-second timeout or remote failure generates a generic server log. The response remains uniform, but synchronous delivery can reveal timing differences. Monitor failures and test delivery before launch. Development uses .mailbox.
+- Authentication requests use the auth_limits table shared by all processes. MySQL atomically increments a hashed address bucket with a 20-request limit per database-clock minute. Recovery also limits each normalized email to three requests per minute. Expired buckets are cleaned opportunistically. Fixed windows allow bursts around boundaries. Use an upstream firewall as additional protection. Confirm the address seen by the API behind any proxy. Only trust Vercel headers in the Vercel runtime. The isolated test runner raises only the local IP limit.
 
-## Existing v2 database
+## Existing v2 or v3 database
 
 Stop writes and verify a restorable encrypted backup including grants, triggers and routines. Rehearse on a clone named library on a separate server. From the repository root use a privileged MySQL client with certificate verification and password prompt.
 
 ```sh
 mysql --ssl-mode=VERIFY_IDENTITY --ssl-ca=ca.pem -h HOST -u SETUP_USER -p library --execute="source database/migrate_v2_to_v3.sql"
+mysql --ssl-mode=VERIFY_IDENTITY --ssl-ca=ca.pem -h HOST -u SETUP_USER -p library --execute="source database/migrate_v3_to_v4.sql"
 ```
 
 Use the default library name because grants reference it. Stop on errors and never use --force. MySQL DDL commits implicitly. If ownership disagrees the procedure signals before altering fines. Correct the discrepancy on a clone and remove the helper normalize_fines before retrying. For partial DDL failure restore the backup and prior application together. Compare row counts, amounts by status, SHOW GRANTS and borrower totals before reopening writes.
@@ -27,6 +25,18 @@ WHERE f.status='unpaid' GROUP BY l.member_id;
 ```
 
 Checkout locks the active member, copy and book, then reads the current open count under lock and checks the FIFO head. The generated open_copy key and unique reservation pair provide additional guards. Call procedures through withTx to commit audit and business changes together. Conflicting operations can still deadlock. The caller rolls back and surfaces a conflict. Retry after reading current state.
+
+### Phone migration before starting v4
+
+Keep writes stopped. Preserve the exact existing 64-hex FIELD_ENC_KEY and its backup. Configure the clone connection and DB_AUTH_PASSWORD in a private .env. The migration runs as folio_auth. Start with a clone and compare known phone records securely. Legacy CBC cannot authenticate its source data. Successful padding and UTF-8 validation alone cannot prove the original key or integrity.
+
+~~~sh
+node --env-file=.env scripts/migrate-phones.js
+node --env-file=.env scripts/migrate-phones.js --apply
+node --env-file=.env scripts/migrate-phones.js
+~~~
+
+The first command checks every nonempty record without updates. The second locks the affected records, verifies existing GCM tags, re-encrypts legacy phones with random 12-byte nonces and a user-bound tag, rereads each value and commits one transaction. An error rolls back the transaction. Schedule a maintenance window because this holds locks and loads encrypted records into memory. The final command must report zero outstanding rows. Check sample users through authenticated endpoints, with no phone values in logs. Deploy code and converted database together. Restore both from backup for rollback. Repeat on production only after explicit approval.
 
 ## Discovery and measurements
 
@@ -41,10 +51,24 @@ The disposable test creates three pairs with shared favorites and hides each tar
 | Peers | .100 | 1 | 1 | .119 | .567 | 20.80 |
 | Hybrid | .100 | 1 | 1 | .218 | .800 | 20.40 |
 
-These deliberately similar pairs favor collaborative filtering. No real-world improvement can be inferred. The [110k benchmark](benchmark-results.md) measured 574 ms for hybrid generation. It scans global interactions. The history index already existed. Overdue lookup returned no rows and the dashboard timing covers a status aggregate only. The 100-title wildcard and FULLTEXT probes took 0.035 and 0.012 ms with different semantics. There is no measured end-to-end search speedup. The API retains substring and author fallback for short words, stopwords and partial matches under utf8mb4_unicode_ci, so scans remain possible. Verify Vietnamese tokenization with representative local queries.
+These deliberately similar pairs favor collaborative filtering. No real-world improvement follows from this tiny holdout. Each profile hides one recent favorite. The test asserts that the hybrid retrieves all three at rank one.
 
-## Open release risks
+The [110,000-loan plans](benchmark-results.md) compare the query at 8e4380b with the current query on identical rows. The script warms each plan, compares complete results for the benchmark reader and reports the median root iterator time across five EXPLAIN ANALYZE executions. Original 984 ms, optimized 438 ms, a 55.5% reduction. The earlier 574 ms came from a different run. The new copy index covers member and date. The most recent loan dominates older loans of equal strength, so grouping them before the UNION preserves the maximum decayed weight. One left join now computes both neighbor size and intersection. Seen items are excluded from peer aggregation after similarity calculation. The matrix still scales with global activity. The wider secondary index consumes additional space and write bandwidth. The separate bulk-write comparison measures the member-date index only.
 
-- Critical until deployed and verified. The existing live preview cannot guarantee persistence.
-- High. Runtime grants allow broad row reads within some tables. Ownership checks depend on the API. CBC phone encryption lacks authentication. Preserve existing keys and plan a versioned authenticated migration before collecting sensitive phones. Rate limiting and webhook delivery need production controls.
-- Medium. Browser and mobile accessibility, full staff pagination, all error paths, ranking at scale and a complete semantic normalization proof remain open. Staff loans page in batches of 200 with local filtering. Other dashboard lists can still be large.
+Reproduce from PowerShell at repository root with MySQL client and server binaries available. Only use the trusted baseline commit because the benchmark loads it as code.
+
+~~~powershell
+$env:MYSQL_BIN_DIR = "C:/Program Files/MySQL/MySQL Server 8.0/bin"
+$env:BASELINE_QUERY = "$env:TEMP/folio-prior.cjs"
+git show 8e4380b:backend/recommendations.js | Set-Content -Encoding utf8 $env:BASELINE_QUERY
+npm.cmd run benchmark
+Remove-Item Env:BASELINE_QUERY
+~~~
+
+The overdue probe returned zero records. Staff timing covers one status aggregate. Wildcard and full-text probes use different semantics on 100 books. There is no measured end-to-end search speedup.
+
+## Remaining release checks
+
+- Verify hosted certificates, grants, backup restore, per-instance connection budget, proxy address handling and real reset delivery. Exercise preview cold starts and inspect cookies. Production is still unverified.
+- Database roles can access multiple rows within granted tables. Ownership relies on the application. Keep role credentials server-side and isolate environments.
+- Review accessibility with a screen reader and physical touch devices. Chrome and automated axe checks cover selected flows. Staff filters apply to the loaded batch and several lists remain unbounded.

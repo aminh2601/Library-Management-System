@@ -48,7 +48,7 @@
 
 ## 3. Non-Functional Requirements & Business Rules
 
-- **Database Integrity:** 27-table 3NF MySQL 9.7 InnoDB schema with composite PKs, FK `ON DELETE` rules, `CHECK` constraints, generated unique `open_copy`, and `SQL SECURITY DEFINER` procedures.
-- **Security:** Salted `scrypt` password hashing, SHA-256 session/reset token digests, AES-256-CBC encryption (`phone_enc`, `phone_iv`) with external `FIELD_ENC_KEY`, parameterized queries (`mysql2`), Helmet CSP, and rate-limiting.
+- **Database Integrity:** 28-table MySQL InnoDB schema with composite PKs, FK `ON DELETE` rules, `CHECK` constraints, generated unique `open_copy`, and `SQL SECURITY DEFINER` procedures.
+- **Security:** Salted `scrypt` password hashing, SHA-256 session/reset token digests, AES-256-GCM encryption (`phone_enc`, `phone_iv`) with external `FIELD_ENC_KEY`, parameterized queries (`mysql2`), Helmet CSP, and rate-limiting.
 - **Performance:** Composite and covering indexes (`idx_loans_member_borrowed`, `idx_loans_returned_due`, `idx_progress_user_updated`, `FULLTEXT` on `books`) verified with `EXPLAIN ANALYZE` on 100,000+ synthetic loans.
 - **Default Demo Policies (`library_policies`):** `loan_days = 14`, `max_renewals = 1`, `renewal_days = 7`, `fine_per_day_vnd = 2000`, `max_active_loans = 5`.

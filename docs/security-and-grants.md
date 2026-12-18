@@ -99,5 +99,9 @@ GRANT `folio_auth_role`@`%` TO `folio_auth`@`127.0.0.1`
 
 - **Passwords (`backend/db.js`):** 16-byte random hex salt + 64-byte `scrypt` key derivation (`salt:derivedHex`), compared via `crypto.timingSafeEqual`.
 - **Sessions & Password Reset Tokens:** 32-byte random CSPRNG token transmitted in cookie or email; only its SHA-256 hex digest is stored in `sessions.token` (8h TTL) and `password_reset_tokens.token_hash` (30m TTL, single-use `used_at`, invalidates all sessions on reset).
-- **Phone Encryption (AES-256-CBC):** Optional `users.phone_enc` (`VARBINARY(255)`) encrypted using MySQL `AES_ENCRYPT(phone, UNHEX(key), iv)` with `SET SESSION block_encryption_mode = 'aes-256-cbc'` and a per-row 16-byte random `phone_iv`. The 32-byte `FIELD_ENC_KEY` lives strictly in `.env` outside the database; only `GET /api/me` and `GET /api/users/:id` (Admin) decrypt it.
+- **Phone encryption** uses Node AES-256-GCM. HKDF-SHA256 derives a separate key from FIELD_ENC_KEY with the label folio.phone.v1. Each write gets a fresh 12-byte nonce in phone_iv. The final 16 bytes of phone_enc are the authentication tag. The immutable decimal user ID is authenticated as associated data. Record swaps and edits fail closed. The runtime rejects legacy 16-byte CBC IVs. See [migration](release.md).
 - **Audit Log Sanitization:** `sanitizeAuditDetails()` in `backend/middleware/validate.js` strips `password`, `password_hash`, `token`, `phone`, `sid`, and `secret` keys before persisting JSON details.
+
+## Current grant changes
+
+The captured grants above are historical. The auth role additionally reads and writes auth_limits. Librarians can select the session user_id for targeted revocation, without access to token values. Remote setup creates SSL-required accounts for exact source addresses. Check existing accounts independently because CREATE USER IF NOT EXISTS does not rotate or harden accounts already present.

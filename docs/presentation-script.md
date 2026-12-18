@@ -9,7 +9,7 @@
 | **4:00 – 6:00** | Transactions, Concurrency & Queue | Demonstrate FIFO reservation queue enforcement (checkout to non-queued member rejected `409`), checkout to queued Reader succeeds, return book (`checkin()`), and show `open_copy` generated unique key preventing double-loans. |
 | **6:00 – 8:00** | Ebook Reader & Persistent Audiobook Player | Open *Pride and Prejudice* Ebook Reader (Lora serif, Midnight/Sepia theme), scroll and reload to prove exact progress resume. Start Audiobook chapter playback, navigate across routes while audio keeps playing, reload and resume exact second. |
 | **8:00 – 10:00** | Admin Reports & Least-Privilege Security | Admin opens Reports tab (Daily/Monthly/Annual Chart.js + `DENSE_RANK` top books + reconciliation banner matching `COUNT(*) FROM loans`). Show `SHOW GRANTS` for `folio_guest`/`folio_reader`/`folio_librarian`/`folio_admin` and live 403/DB-denial proof. |
-| **10:00 – 12:00** | Benchmark Results, Limits & Q&A | Present `EXPLAIN ANALYZE` before/after (`17.8 ms → 0.064 ms`, 278.1x speedup on 100k loans) plus the negative low-selectivity case (`57.2 ms`), state limitations, and transition to Q&A. |
+| **10:00 – 12:00** | Benchmark Results, Limits & Q&A | Present `EXPLAIN ANALYZE` before/after (`17.6 ms → 0.058 ms`, 303.4x speedup on 100k loans) plus the negative low-selectivity case (`56.9 ms`), state limitations, and transition to Q&A. |
 
 ## 2. Prepared Q&A Talking Points
 
@@ -22,7 +22,7 @@
 4. **Why does Folio use 5 MySQL accounts instead of 1?**
    Defense in depth: even if a bug occurred in a guest or reader endpoint, `folio_guest` has zero access to `users`/`loans`/`sessions`, `folio_reader` cannot read `password_hash` or execute `checkout`/`checkin`, and **none** of the 5 web accounts possess DDL privileges (`CREATE`/`ALTER`/`DROP`).
 5. **When does an index hurt rather than help?**
-   The status query matches all synthetic loans. We lack a control for that query. In separate history index trials, inserting 5,000 rows took 127.25 and 142.61 ms on successive batches.
+   The status query matches all synthetic loans. We lack a control for that query. In separate history index trials, inserting 5,000 rows took 125.73 and 148.22 ms on successive batches.
 
 ## 3. Peer Review Log Template (Due Dec 18, 2026)
 
