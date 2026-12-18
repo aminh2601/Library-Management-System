@@ -1,8 +1,10 @@
 ﻿# Folio · Hybrid Library Management System (COMP3030)
 
-Folio is a full-stack **Hybrid Library Management System** supporting print circulation, multi-chapter ebook reading, and persistent audiobook streaming on top of a normalized **MySQL 9.7** relational database, a modular **Express 5** REST API with least-privilege database roles, and a bilingual (**VI / EN**) **React + Vite** "Midnight Amber" web client.
+Folio is a full-stack **Hybrid Library Management System** supporting print circulation, multi-chapter ebook reading, and persistent audiobook streaming on top of a normalized **MySQL 8.0.46 (tested)** relational database, a modular **Express 5** REST API with least-privilege database roles, and a bilingual (**VI / EN**) **React + Vite** "Midnight Amber" web client.
 
 ---
+
+See [release checks and deployment](docs/release.md) before upgrading or deploying.
 
 ## Quick Start (Fresh Local MySQL 8.0.16+ / 9.7)
 
@@ -34,7 +36,7 @@ Use Node.js 24+ and a local MySQL server. Run from the repository root:
 
 ## Isolated Verification & 100k Benchmark (Safe for Existing MySQL)
 
-Both scripts automatically launch a temporary, isolated `mysqld` instance on a random loopback port in `/tmp`, run completely cleanly without touching any existing local MySQL server, and clean up afterward:
+Both scripts automatically launch a temporary, isolated `mysqld` instance on a random loopback port in the OS temporary directory, run completely cleanly without touching any existing local MySQL server, and clean up afterward:
 
 - **Run full automated integration test suite (0 skipped):**
   ```bash
@@ -55,7 +57,7 @@ Both scripts automatically launch a temporary, isolated `mysqld` instance on a r
 
 | Layer | Highlights |
 |---|---|
-| `database/` | 27-table 3NF InnoDB schema (`schema.sql`), non-inflating views (`catalog`, `public_profiles`, `copy_availability`), `DELIMITER`-safe triggers & `SQL SECURITY DEFINER` procedures (`checkout`, `checkin`, `renew_loan`, `report_lost`, `settle_fine`, `place_reservation`), least-privilege grants (`grants.sql`), 100/10/5 seed (`seed_catalog.sql`). |
+| `database/` | 27-table InnoDB schema (`schema.sql`), non-inflating views (`catalog`, `public_profiles`, `copy_availability`), `DELIMITER`-safe triggers & `SQL SECURITY DEFINER` procedures (`checkout`, `checkin`, `renew_loan`, `report_lost`, `settle_fine`, `place_reservation`), least-privilege grants (`grants.sql`), 100/10/5 seed (`seed_catalog.sql`). |
 | `backend/` | Express 5 modular REST API (`routes/auth.js`, `catalog.js`, `digital.js`, `circulation.js`, `community.js`, `admin.js`), 5 role-scoped `mysql2` pools (`folio_guest`, `folio_reader`, `folio_librarian`, `folio_admin`, `folio_auth`), salted `scrypt`, SHA-256 sessions/resets, AES-256-CBC phone encryption, Helmet CSP, and rate limiting. |
 | `frontend/` | React 19 + Vite 6 "Midnight Amber" UI (`#0D0D0D` / `#181715` / `#FFAA33`), Manrope + Lora typography, VI/EN i18n, persistent root `<audio>` player with sleep timer & speed controls, Ebook Reader, Library Hub, Public Profiles, and Staff/Admin Dashboard with Chart.js & `DENSE_RANK` analytics. |
 | `tests/` | `library.test.js`, `concurrency.test.js`, `security.test.js`, `reports.test.js`, `features-p1-and-digital.test.js` using `node:test`. |
@@ -66,7 +68,7 @@ Both scripts automatically launch a temporary, isolated `mysqld` instance on a r
 
 - [MASTER_PLAN.md](docs/MASTER_PLAN.md) — Project roadmap and milestone status
 - [requirements.md](docs/requirements.md) — Functional/non-functional scope, 4-role matrix, and lending rules
-- [database-design.md](docs/database-design.md) — Mermaid ERD, 27-table data dictionary, 3NF proof, and `SHOW CREATE TABLE` cross-check
+- [database-design.md](docs/database-design.md) — Mermaid ERD, 27-table data dictionary, normalization review, and `SHOW CREATE TABLE` cross-check
 - [security-and-grants.md](docs/security-and-grants.md) — Captured `SHOW GRANTS` and cryptographic design
 - [benchmark-results.md](docs/benchmark-results.md) — 110,000-row `EXPLAIN ANALYZE` before/after & negative index analysis
 - [catalog-sources.md](docs/catalog-sources.md) — Source & public-domain attribution for 100 books, 10 ebooks, 5 audiobooks

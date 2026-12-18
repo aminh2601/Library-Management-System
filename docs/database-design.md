@@ -1,4 +1,4 @@
-﻿# Folio — MySQL 9.7 Database Design (3NF)
+﻿# Folio — Database Design and Normalization Review
 
 ## 1. Entity-Relationship Diagram (27 Tables)
 
@@ -10,7 +10,7 @@ erDiagram
   users ||--o{ loans : borrows
   users ||--o{ reservations : queues
   users ||--o{ renewals : triggers
-  users ||--o{ fines : owes
+  users |o--o{ fines : settles
   users ||--o{ reading_progress : tracks
   users ||--o{ favorites : saves
   users ||--o{ reviews : writes
@@ -74,7 +74,7 @@ erDiagram
 | `reservations` | `id INT`, `book_id INT`, `member_id INT`, `created TIMESTAMP` | PK(`id`), UNIQUE(`book_id, member_id`), FK(`book_id` CASCADE), FK(`member_id` CASCADE) | `idx_res_book_id(book_id, id)` enforces FIFO queue lookup |
 | `library_policies` | `policy_key VARCHAR(64)`, `policy_value VARCHAR(120)`, `description VARCHAR(255)`, `updated_at` | PK(`policy_key`) | Key-value business rules without hardcoding |
 | `renewals` | `id INT`, `loan_id INT`, `renewed_by INT`, `old_due DATE`, `new_due DATE`, `renewed_at` | PK(`id`), FK(`loan_id` CASCADE), FK(`renewed_by` RESTRICT), CHECK(`new_due > old_due`) | `idx_renewals_loan(loan_id)` checks renewal quota |
-| `fines` | `id INT`, `loan_id INT`, `member_id INT`, `fine_type ENUM('overdue','lost')`, `amount DECIMAL(12,2)`, `currency CHAR(3)`, `status ENUM('unpaid','paid','waived')`, `created_at`, `settled_at`, `settled_by`, `notes` | PK(`id`), UNIQUE(`loan_id, fine_type`), CHECK(`amount > 0`), FK(`loan_id` RESTRICT), FK(`member_id` RESTRICT), FK(`settled_by` SET NULL) | `idx_fines_member_status(member_id, status)` filters unpaid fines |
+| `fines` | `id INT`, `loan_id INT`, `fine_type ENUM('overdue','lost')`, `amount DECIMAL(12,2)`, `currency CHAR(3)`, `status ENUM('unpaid','paid','waived')`, `created_at`, `settled_at`, `settled_by`, `notes` | PK(`id`), UNIQUE(`loan_id, fine_type`), CHECK(`amount > 0`), FK(`loan_id` RESTRICT), FK(`settled_by` SET NULL) | Unique index starts with loan_id |
 
 ### Community & Governance
 | Table | Columns & Types (Summary) | Keys, Constraints & Delete Rules | Index Rationale |
@@ -90,16 +90,18 @@ erDiagram
 
 ---
 
-## 3. Candidate Keys, Functional Dependencies & 3NF Verification
+## 3. Candidate Keys, Functional Dependencies & Normalization Review
 
-Every table satisfies **1NF** (atomic attributes, no repeating groups—authors and categories are decomposed into `book_authors` and `book_categories`), **2NF** (all non-key attributes depend on the full candidate key, e.g. `reading_progress(user_id, chapter_id) → {position_value, progress_percent, completed, updated_at}`), and **3NF** (no transitive dependencies among non-key attributes):
+Each declared primary key determines every remaining attribute in its row. The dictionary above lists foreign keys and alternate uniqueness constraints. A nullable unique ISBN or generated open_copy only enforces conditional uniqueness. Neither is a candidate key over all rows.
+
+For 1NF, author, category and item memberships occupy individual rows. Audit JSON is an opaque event payload. For 2NF, timestamps and order on link tables describe the pair, as do position and completion on (user_id, chapter_id). For 3NF, role, publisher and catalog facts are separated from references. This review assumes names are unique where required by the DDL. It does not establish every semantic dependency. Copy status and loan state require joint maintenance, and generated columns and aggregate media duration deserve separate consistency checks.
 
 - `users`: Candidate keys `{id}`, `{email}`. All non-key columns (`name`, `password_hash`, `role`, `active`, `bio`, `preferred_lang`, `phone_enc`, `phone_iv`, `profile_public`) depend solely on `id`. `role` metadata lives in `roles`.
-- `books`: Candidate keys `{id}`, `{isbn}` (when non-NULL). Publisher attributes (`country`, `website`) live in `publishers` rather than `books`, eliminating `books.id → publisher_id → publisher.country`.
+- `books`: Key `{id}`, unique ISBN when present. Publisher attributes (`country`, `website`) live in `publishers` rather than `books`, eliminating `books.id → publisher_id → publisher.country`.
 - `copies`: Candidate keys `{id}`, `{barcode}`. Physical location/status depends on `copy.id`; bibliographic metadata stays in `books`.
-- `loans`: Candidate keys `{id}`, `{open_copy}` (partial uniqueness when open). `member_id`, `copy_id`, `borrowed`, `due`, `returned`, `status` depend directly on `loans.id`; `open_copy` is a deterministic generated column `IF(returned IS NULL AND status = 'open', copy_id, NULL)` enforcing at most one open loan per physical copy.
-- `fines`: Candidate keys `{id}`, `{loan_id, fine_type}`. `member_id` is stored alongside `loan_id` for indexed member fine totals while `uq_fine_loan_type` prevents duplicate `'overdue'` or `'lost'` charges per loan.
-- `digital_editions` & `chapters` & `reading_progress`: `book_id` → `digital_editions(id)` → `chapters(id)` cleanly separates format metadata (`narrator`, `license_info`) from chapter payload (`content_text`, `audio_url`), avoiding NULL repetition across chapters.
+- `loans`: Key `{id}`, conditional uniqueness on `open_copy`. `member_id`, `copy_id`, `borrowed`, `due`, `returned`, `status` depend directly on `loans.id`; `open_copy` is a deterministic generated column `IF(returned IS NULL AND status = 'open', copy_id, NULL)` enforcing at most one open loan per physical copy.
+- `fines` has keys `{id}` and `{loan_id, fine_type}`. A loan determines its borrower, so storing member_id here would introduce a dependency on part of the second key. Join loans on loan_id to recover ownership.
+- A chapter identifies its edition and the edition identifies its book. The reverse dependencies do not hold. Edition identity also follows from book, format and language. Chapter numbering is unique per edition.
 - **Derived Values Not Stored Redundantly:** Available copy counts, popularity, overdue status (`returned IS NULL AND due < CURDATE()`), and average ratings are computed in `catalog` and `copy_availability` views or `GET /api/reports/loans` using per-book subqueries/CTEs so multi-author and multi-category joins never double-count.
 
 ---

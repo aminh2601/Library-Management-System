@@ -1,6 +1,6 @@
 # Folio — Test & Verification Report
 
-All automated integration tests run via `npm run test:isolated` against a fresh disposable **MySQL 9.7.2** instance initialized from `database/schema.sql`, `views.sql`, `triggers.sql`, `procedures.sql`, `seed.sql`, `seed_catalog.sql`, and `grants.sql` (`TEST_LIBRARY=yes`, **0 skipped**, **0 failed**).
+All automated integration tests run via `npm run test:isolated` against a fresh disposable **MySQL 8.0.46** instance initialized from `database/schema.sql`, `views.sql`, `triggers.sql`, `procedures.sql`, `seed.sql`, `seed_catalog.sql`, and `grants.sql` (`TEST_LIBRARY=yes`, **0 skipped**, **0 failed**).
 
 ## 1. Test Suites Summary
 
@@ -12,8 +12,8 @@ All automated integration tests run via `npm run test:isolated` against a fresh 
 | `tests/reports.test.js` | `GROUP BY` daily/monthly/annual reports across `2025-12-31` / `2026-01-01` boundary, `DENSE_RANK()` tie handling (`1, 1, 2`), multi-author & multi-category anti-double-counting, empty period, live reconciliation (`period_sum === raw_total === COUNT(*) FROM loans`) | **Passed** |
 | `tests/features-p1-and-digital.test.js` | 100 books / 10 ebooks / 5 audiobooks verification, HTTP `200` `.m4a` streaming, ebook & audiobook progress persistence and cross-user isolation, P1 renewals (`+7d`, max 1, blocked on overdue or waiting reservation), overdue fine (`2,000 VND/day`), `report_lost` + fine settlement, favorites, reviews, user/author follows, private/public collections, cold-start vs personalized recommendations | **Passed** |
 
-## 2. Frontend & Asset Verification
+## 2. Additional verification
 
-- `node scripts/generate-catalog.js`: Generated **100 books**, **233 physical copies**, **10 multi-chapter ebooks**, **5 multi-chapter audiobooks** (15 `.m4a` files in `backend/media/audio/`), and **100 SVG covers** in `frontend/public/covers/`.
-- `npm run build`: Vite 6 production bundle compiled cleanly into `frontend/dist/` with 0 errors.
-- `npm run benchmark`: Verified 110,000-row MySQL 9.7 query benchmark (**17.6 ms → 0.039 ms**, **451.3x speedup**) saved in [benchmark-results.md](file:///Users/cuki2910/Downloads/Library-Management-System-main/docs/benchmark-results.md).
+Nine tests passed, zero failed and zero skipped. The runner serializes files sharing one database after a concurrent write caused report reconciliation to fail. Requests within race tests still overlap. Tests include near-limit checkouts on different books, concurrent returns, reservation versus checkout, concurrent renewals and settlement, short and full-text queries, preview write rejection, missing configuration, and a synthetic holdout. A new API process read the first process's session and favorite. The runner then restored a populated v2 fine layout, ran the migration with the MySQL client and checked the row count and dropped column.
+
+Vite production build passed. Initial JavaScript went from 611.05 kB to 368.85 kB with a separate 243.42 kB staff bundle. Browser flows, network delivery, real TLS, and Vercel cold starts remain unverified. See [measurements](benchmark-results.md) and [release gates](release.md).
