@@ -199,7 +199,7 @@ router.patch("/users/:id", requireRole("admin"), async (req, res) => {
       [name, email, role, active, uid],
     );
 
-    if (!active) {
+    if (!active || role !== existing.role) {
       await conn.execute("DELETE FROM sessions WHERE user_id = ?", [uid]);
       await conn.execute("DELETE FROM reservations WHERE member_id = ?", [uid]);
     }

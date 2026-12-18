@@ -45,6 +45,7 @@ if (existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
 }
 
+app.use("/api", require("./middleware/origin"));
 app.use(express.json({ limit: "256kb" }));
 
 app.use("/api", (req, res, next) => {
@@ -63,7 +64,12 @@ app.use("/api", (req, res, next) => {
 
 app.use("/api", attachSession);
 
-app.get("/api/health", (req, res) => {
+app.get("/api/health", async (req, res) => {
+  try {
+    await Promise.all(Object.values(require("./db").pools).map(pool => pool.query("SELECT 1")));
+  } catch {
+    return res.status(503).json({ ok: false, error: "Database unavailable" });
+  }
   res.json({ ok: true, service: "folio-api" });
 });
 
@@ -90,6 +96,9 @@ app.get(/^(?!\/api(?:\/|$)|\/media(?:\/|$)).*/, (req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  if (err.fatal || /^(ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|PROTOCOL_|ER_ACCESS_DENIED|ER_CON_COUNT|HANDSHAKE_|ER_BAD_DB)/.test(err.code)) {
+    return res.status(503).json({ error: "Database unavailable" });
+  }
   if (err.sqlState === "45000") {
     return res.status(409).json({ error: err.sqlMessage });
   }

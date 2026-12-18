@@ -35,7 +35,7 @@ function setSessionCookie(res, token) {
   res.cookie("sid", token, {
     httpOnly: true,
     sameSite: "strict",
-    secure: process.env.COOKIE_SECURE === "true",
+    secure: !!process.env.VERCEL || process.env.COOKIE_SECURE === "true",
     maxAge: 8 * 60 * 60 * 1000,
   });
 }
@@ -147,6 +147,8 @@ router.post("/logout", async (req, res) => {
 
 router.post("/password/forgot", authLimiter, async (req, res) => {
   const cleanEmail = emailStr(req.body.email);
+  if (process.env.VERCEL && (!process.env.MAIL_WEBHOOK?.startsWith("https://") ||
+      !process.env.MAIL_TOKEN)) return res.status(503).json({ error: "Recovery unavailable" });
 
   const [[user]] = await pools.auth.execute(
     "SELECT id, name, email, active FROM users WHERE email = ?",
@@ -164,7 +166,7 @@ router.post("/password/forgot", authLimiter, async (req, res) => {
     );
 
     const resetUrl = `/reset-password?token=${rawToken}`;
-    sendMail({
+    await sendMail({
       to: user.email,
       subject: "Folio · Reset your password",
       text: `Hello ${user.name}, use this token to reset your password within 30 minutes: ${rawToken}`,
@@ -202,8 +204,8 @@ router.post("/password/reset", authLimiter, async (req, res) => {
       row.user_id,
     ]);
     await conn.execute(
-      "UPDATE password_reset_tokens SET used_at = NOW() WHERE token_hash = ?",
-      [tokenHash],
+      "UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL",
+      [row.user_id],
     );
     // Revoke all active sessions after password reset
     await conn.execute("DELETE FROM sessions WHERE user_id = ?", [row.user_id]);

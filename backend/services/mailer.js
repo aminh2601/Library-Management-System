@@ -10,6 +10,15 @@ function getMailboxFile() {
 }
 
 function sendMail({ to, subject, text, resetToken, resetUrl }) {
+  if (process.env.VERCEL) {
+    return fetch(process.env.MAIL_WEBHOOK, {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
+      headers: { Authorization: "Bearer " + process.env.MAIL_TOKEN, "Content-Type": "application/json" },
+      body: JSON.stringify({ to, subject, text, resetUrl }),
+    }).then(response => {
+      if (!response.ok) throw new Error();
+    }).catch(() => console.error("Password recovery delivery failed"));
+  }
   const entry = {
     id: `mail_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
     to,

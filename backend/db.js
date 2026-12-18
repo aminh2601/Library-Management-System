@@ -16,11 +16,14 @@ function getDbName() {
 function getBaseConfig() {
   return {
     host: env.DB_HOST || "127.0.0.1",
-    allowPublicKeyRetrieval: true,
+    ssl: env.VERCEL || env.DB_TLS === "true" || !["localhost", "127.0.0.1", "::1"].includes(env.DB_HOST || "localhost")
+      ? { rejectUnauthorized: true, verifyIdentity: true, ca: env.DB_TLS_CA?.replace(/\\n/g, "\n") }
+      : undefined,
+    connectTimeout: 5000,
     port: Number(env.DB_PORT || 3306),
     dateStrings: true,
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: env.VERCEL ? 2 : 10, queueLimit: 32,
   };
 }
 

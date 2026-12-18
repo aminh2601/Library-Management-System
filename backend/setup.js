@@ -186,13 +186,15 @@ async function setup(options = {}) {
       ["folio_auth", "folio_auth_role", env.DB_AUTH_PASSWORD || dbPassword],
     ];
 
+    const host = env.DB_ACCOUNT_HOST || "127.0.0.1";
+    if (!/^[a-zA-Z0-9.:-]+$/.test(host)) throw new Error("Use an exact DB_ACCOUNT_HOST");
     for (const [user, role, pwd] of roleAccounts) {
-      await db.query(`CREATE USER IF NOT EXISTS ?@'127.0.0.1' IDENTIFIED BY ?`, [
-        user,
+      await db.query(`CREATE USER IF NOT EXISTS ?@? IDENTIFIED BY ?`, [
+        user, host,
         pwd,
       ]);
-      await db.query(`GRANT ? TO ?@'127.0.0.1'`, [role, user]);
-      await db.query(`SET DEFAULT ROLE ? TO ?@'127.0.0.1'`, [role, user]);
+      await db.query(`GRANT ? TO ?@?`, [role, user, host]);
+      await db.query(`SET DEFAULT ROLE ? TO ?@?`, [role, user, host]);
     }
   } finally {
     await db.end();
