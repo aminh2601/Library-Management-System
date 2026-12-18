@@ -244,7 +244,7 @@ router.get("/me", requireAuth, async (req, res) => {
       `SELECT
         (SELECT COUNT(*) FROM loans WHERE member_id = ? AND returned IS NULL AND status = 'open') AS active_loans,
         (SELECT COUNT(*) FROM reservations WHERE member_id = ?) AS active_reservations,
-        (SELECT COALESCE(SUM(amount), 0) FROM fines WHERE member_id = ? AND status = 'unpaid') AS unpaid_fines_vnd,
+        (SELECT COALESCE(SUM(f.amount), 0) FROM fines f JOIN loans l ON l.id = f.loan_id WHERE l.member_id = ? AND f.status = 'unpaid') AS unpaid_fines_vnd,
         (SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = FALSE) AS unread_notifications`,
       [req.user.id, req.user.id, req.user.id, req.user.id],
     );

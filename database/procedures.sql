@@ -13,6 +13,14 @@ BEGIN
   DECLARE v_max_loans INT DEFAULT 5;
   DECLARE v_active_loans INT DEFAULT 0;
 
+  DECLARE v_member INT DEFAULT NULL;
+
+  SELECT id INTO v_member FROM users
+  WHERE id = p_member AND active = TRUE AND role = 'member' FOR UPDATE;
+  IF v_member IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid member';
+  END IF;
+
   SELECT b.id, c.status, b.archived
     INTO v_book, v_copy_status, v_archived
   FROM books b
@@ -29,7 +37,7 @@ BEGIN
 
   SELECT COUNT(*) INTO v_active_loans
   FROM loans
-  WHERE member_id = p_member AND returned IS NULL AND status = 'open';
+  WHERE member_id = p_member AND returned IS NULL AND status = 'open' FOR UPDATE;
 
   IF v_active_loans >= v_max_loans THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Member has reached the maximum active loans limit';
@@ -83,8 +91,8 @@ BEGIN
     SET v_fine_amount = v_days_late * v_rate;
 
     IF v_fine_amount > 0 THEN
-      INSERT INTO fines (loan_id, member_id, fine_type, amount, currency, status, notes)
-      VALUES (p_id, v_member, 'overdue', v_fine_amount, 'VND', 'unpaid', CONCAT('Late by ', v_days_late, ' day(s)'));
+      INSERT INTO fines (loan_id, fine_type, amount, currency, status, notes)
+      VALUES (p_id, 'overdue', v_fine_amount, 'VND', 'unpaid', CONCAT('Late by ', v_days_late, ' day(s)'));
 
       INSERT INTO notifications (user_id, kind, title, message)
       VALUES (
@@ -193,8 +201,8 @@ BEGIN
   SET status = 'lost'
   WHERE id = v_copy;
 
-  INSERT INTO fines (loan_id, member_id, fine_type, amount, currency, status, notes)
-  VALUES (p_loan_id, v_member, 'lost', v_cost, 'VND', 'unpaid', CONCAT('Replacement fee for lost copy #', v_copy));
+  INSERT INTO fines (loan_id, fine_type, amount, currency, status, notes)
+  VALUES (p_loan_id, 'lost', v_cost, 'VND', 'unpaid', CONCAT('Replacement fee for lost copy #', v_copy));
 
   INSERT INTO notifications (user_id, kind, title, message)
   VALUES (
@@ -224,10 +232,10 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid settlement status';
   END IF;
 
-  SELECT status, member_id
+  SELECT f.status, l.member_id
     INTO v_current_status, v_member
-  FROM fines
-  WHERE id = p_fine_id
+  FROM fines f JOIN loans l ON l.id = f.loan_id
+  WHERE f.id = p_fine_id
   FOR UPDATE;
 
   IF v_current_status IS NULL THEN

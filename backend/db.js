@@ -14,9 +14,11 @@ function getDbName() {
 }
 
 function getBaseConfig() {
+  const local = ["localhost", "127.0.0.1", "::1"].includes(env.DB_HOST || "localhost");
   return {
+    allowPublicKeyRetrieval: local && !env.VERCEL,
     host: env.DB_HOST || "127.0.0.1",
-    ssl: env.VERCEL || env.DB_TLS === "true" || !["localhost", "127.0.0.1", "::1"].includes(env.DB_HOST || "localhost")
+    ssl: env.VERCEL || env.DB_TLS === "true" || !local
       ? { rejectUnauthorized: true, verifyIdentity: true, ca: env.DB_TLS_CA?.replace(/\\n/g, "\n") }
       : undefined,
     connectTimeout: 5000,

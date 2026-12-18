@@ -178,7 +178,6 @@ CREATE TABLE renewals (
 CREATE TABLE fines (
   id INT AUTO_INCREMENT PRIMARY KEY,
   loan_id INT NOT NULL,
-  member_id INT NOT NULL,
   fine_type ENUM('overdue', 'lost') NOT NULL,
   amount DECIMAL(12, 2) NOT NULL,
   currency CHAR(3) NOT NULL DEFAULT 'VND',
@@ -188,11 +187,9 @@ CREATE TABLE fines (
   settled_by INT NULL,
   notes VARCHAR(255) NULL,
   CONSTRAINT fk_fines_loan FOREIGN KEY (loan_id) REFERENCES loans(id) ON DELETE RESTRICT,
-  CONSTRAINT fk_fines_member FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE RESTRICT,
   CONSTRAINT fk_fines_settled_by FOREIGN KEY (settled_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT chk_fines_amount CHECK (amount > 0),
-  UNIQUE KEY uq_fine_loan_type (loan_id, fine_type),
-  INDEX idx_fines_member_status (member_id, status)
+  UNIQUE KEY uq_fine_loan_type (loan_id, fine_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE digital_editions (

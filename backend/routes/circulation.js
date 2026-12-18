@@ -46,14 +46,14 @@ router.get("/me/reservations", requireAuth, async (req, res) => {
 
 router.get("/me/fines", requireAuth, async (req, res) => {
   const [items] = await req.db.execute(
-    `SELECT f.id, f.loan_id, f.member_id, f.fine_type, f.amount, f.currency, f.status,
+    `SELECT f.id, f.loan_id, l.member_id, f.fine_type, f.amount, f.currency, f.status,
             f.created_at, f.settled_at, f.notes,
             b.id AS book_id, b.title AS book_title, l.borrowed, l.due, l.returned
      FROM fines f
      JOIN loans l ON l.id = f.loan_id
      JOIN copies cp ON cp.id = l.copy_id
      JOIN books b ON b.id = cp.book_id
-     WHERE f.member_id = ?
+     WHERE l.member_id = ?
      ORDER BY (f.status = 'unpaid') DESC, f.id DESC`,
     [req.user.id],
   );
@@ -281,11 +281,11 @@ router.get("/fines", requireStaff, async (req, res) => {
   }
   const whereSql = where.length ? "WHERE " + where.join(" AND ") : "";
   const [items] = await req.db.execute(
-    `SELECT f.*, u.name AS member_name, u.email AS member_email,
+    `SELECT f.*, l.member_id, u.name AS member_name, u.email AS member_email,
             b.title AS book_title, l.borrowed, l.due, l.returned
      FROM fines f
-     JOIN users u ON u.id = f.member_id
      JOIN loans l ON l.id = f.loan_id
+     JOIN users u ON u.id = l.member_id
      JOIN copies cp ON cp.id = l.copy_id
      JOIN books b ON b.id = cp.book_id
      ${whereSql}
@@ -302,7 +302,7 @@ router.post("/fines/:id/settle", requireStaff, async (req, res) => {
 
   const fine = await withTx(req.db, async (conn) => {
     await conn.execute("CALL settle_fine(?, ?, ?, ?)", [fineId, req.user.id, status, notes]);
-    const [[row]] = await conn.execute("SELECT * FROM fines WHERE id = ?", [fineId]);
+    const [[row]] = await conn.execute("SELECT f.*, l.member_id FROM fines f JOIN loans l ON l.id = f.loan_id WHERE f.id = ?", [fineId]);
     return row;
   });
 

@@ -1,6 +1,8 @@
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const { startIsolatedMySQL } = require("./isolated-mysql");
+process.env.DB_HOST = "127.0.0.1";
+process.env.DB_NAME = "library";
 const { setup } = require("../backend/setup");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -26,7 +28,7 @@ async function main() {
     const exitCode = await new Promise((resolve) => {
       const child = spawn(
         process.execPath,
-        ["--test", "tests/library.test.js", "tests/concurrency.test.js", "tests/security.test.js", "tests/reports.test.js", "tests/features-p1-and-digital.test.js"],
+        ["--test", "tests/deployment.test.js", "tests/library.test.js", "tests/concurrency.test.js", "tests/security.test.js", "tests/reports.test.js", "tests/features-p1-and-digital.test.js"],
         {
           cwd: ROOT,
           stdio: "inherit",
