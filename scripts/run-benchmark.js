@@ -199,11 +199,22 @@ ORDER BY l.borrowed DESC`;
 
     const [[version]] = await conn.query("SELECT VERSION() AS v");
     let plans = "";
+    const current = require("../backend/recommendations")().replace("?", String(targetMemberId));
+    if (process.env.BASELINE_QUERY) {
+      const baseline = require(process.env.BASELINE_QUERY)().replace("?", String(targetMemberId));
+      await conn.query("ALTER TABLE loans ADD INDEX old_copy(copy_id), ALTER INDEX idx_loans_copy INVISIBLE");
+      const [before] = await conn.query(baseline);
+      const result = await measureExplain(conn, "EXPLAIN ANALYZE " + baseline);
+      await conn.query("ALTER TABLE loans ALTER INDEX idx_loans_copy VISIBLE, DROP INDEX old_copy");
+      const [after] = await conn.query(current);
+      require("node:assert/strict").deepEqual(after, before);
+      plans += "\n### Original recommendations (" + result.medianMs + " ms)\n\n~~~text\n" + result.planText + "\n~~~\n";
+    }
     for (const [name, sql] of Object.entries({
       fulltext: "SELECT id,title FROM books WHERE MATCH(title,description) AGAINST ('History')",
       overdue: "SELECT id FROM loans WHERE returned IS NULL AND due < CURDATE()",
       dashboard: "SELECT status, COUNT(*) FROM loans GROUP BY status",
-      recommendations: require("../backend/recommendations")().replace("?", String(targetMemberId)),
+      recommendations: current,
     })) {
       const result = await measureExplain(conn, "EXPLAIN ANALYZE " + sql);
       plans += "\n### " + name + " (" + result.medianMs + " ms)\n\n~~~text\n" + result.planText + "\n~~~\n";

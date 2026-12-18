@@ -9,8 +9,19 @@ function getMailboxFile() {
   return path.join(dir, "outbox.json");
 }
 
+function recoveryConfigured() {
+  if (!process.env.VERCEL && process.env.NODE_ENV !== "production") return true;
+  try {
+    const url = new URL(process.env.MAIL_WEBHOOK);
+    return url.protocol === "https:" && !url.username && !url.password &&
+      process.env.MAIL_TOKEN?.trim().length >= 32;
+  } catch {
+    return false;
+  }
+}
+
 function sendMail({ to, subject, text, resetToken, resetUrl }) {
-  if (process.env.VERCEL) {
+  if (process.env.VERCEL || process.env.NODE_ENV === "production") {
     return fetch(process.env.MAIL_WEBHOOK, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
       headers: { Authorization: "Bearer " + process.env.MAIL_TOKEN, "Content-Type": "application/json" },
@@ -57,4 +68,4 @@ function clearOutbox() {
   }
 }
 
-module.exports = { sendMail, getOutbox, clearOutbox };
+module.exports = { recoveryConfigured, sendMail, getOutbox, clearOutbox };

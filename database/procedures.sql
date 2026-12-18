@@ -266,6 +266,13 @@ BEGIN
   DECLARE v_archived BOOLEAN DEFAULT NULL;
   DECLARE v_member_ok BOOLEAN DEFAULT FALSE;
 
+  -- Match checkout lock order before acquiring the book lock.
+  SELECT TRUE INTO v_member_ok FROM users
+  WHERE id = p_member AND role = 'member' AND active = TRUE FOR UPDATE;
+  IF NOT v_member_ok THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Active member account required to reserve';
+  END IF;
+
   SELECT archived INTO v_archived
   FROM books
   WHERE id = p_book
@@ -273,14 +280,6 @@ BEGIN
 
   IF v_archived IS NULL OR v_archived = TRUE THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Book not found or archived';
-  END IF;
-
-  SELECT EXISTS(
-    SELECT 1 FROM users WHERE id = p_member AND role = 'member' AND active = TRUE
-  ) INTO v_member_ok;
-
-  IF NOT v_member_ok THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Active member account required to reserve';
   END IF;
 
   INSERT INTO reservations (book_id, member_id)

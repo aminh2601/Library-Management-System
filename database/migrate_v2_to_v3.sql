@@ -19,4 +19,5 @@ DROP PROCEDURE IF EXISTS report_lost;
 DROP PROCEDURE IF EXISTS settle_fine;
 DROP PROCEDURE IF EXISTS place_reservation;
 SOURCE database/procedures.sql
+SOURCE database/auth_limits.sql
 SOURCE database/grants.sql

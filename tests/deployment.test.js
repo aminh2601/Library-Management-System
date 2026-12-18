@@ -1,6 +1,21 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+test("remote recovery requires authenticated HTTPS", () => {
+  const { recoveryConfigured } = require("../backend/services/mailer");
+  const env = process.env;
+  try {
+    process.env = { ...env, VERCEL:"1", MAIL_TOKEN:"x".repeat(32), MAIL_WEBHOOK:"http://example.test" };
+    assert.equal(recoveryConfigured(), false);
+    process.env.MAIL_WEBHOOK = "https://example.test/send";
+    assert.equal(recoveryConfigured(), true);
+    process.env.MAIL_TOKEN = "";
+    assert.equal(recoveryConfigured(), false);
+  } finally {
+    process.env = env;
+  }
+});
+
 test("production fails closed even with preview flag", () => {
   delete process.env.DB_HOST;
   process.env.VERCEL_ENV = "production";

@@ -1,10 +1,10 @@
+const { savePhone, decryptPhone } = require("../phone");
 const express = require("express");
-const { rateLimit } = require("express-rate-limit");
+const { authLimiter } = require("../middleware/auth-limit");
 const { randomBytes } = require("node:crypto");
 const {
   pools,
   withTx,
-  setAesMode,
   getFieldEncKey,
   hash,
   verifyPassword,
@@ -18,18 +18,9 @@ const {
   writeAudit,
 } = require("../middleware/validate");
 const { requireAuth } = require("../middleware/auth");
-const { sendMail } = require("../services/mailer");
+const { sendMail, recoveryConfigured } = require("../services/mailer");
 
 const router = express.Router();
-
-const isTest = () => process.env.TEST_LIBRARY === "yes";
-
-const authLimiter = rateLimit({
-  windowMs: 60_000,
-  limit: () => (isTest() ? 500 : 20),
-  standardHeaders: true,
-  legacyHeaders: false,
-});
 
 function setSessionCookie(res, token) {
   res.cookie("sid", token, {
@@ -63,23 +54,12 @@ router.post("/register", authLimiter, async (req, res) => {
   const tokenHash = digest(token);
 
   const user = await withTx(pools.auth, async (conn) => {
-    let phoneEnc = null;
-    let phoneIv = null;
-    if (cleanPhone && encKey) {
-      await setAesMode(conn);
-      phoneIv = randomBytes(16);
-      const [[encRow]] = await conn.execute(
-        "SELECT AES_ENCRYPT(?, UNHEX(?), ?) AS enc",
-        [cleanPhone, encKey, phoneIv],
-      );
-      phoneEnc = encRow.enc;
-    }
-
     const [ins] = await conn.execute(
-      `INSERT INTO users (name, email, password_hash, role, preferred_lang, phone_enc, phone_iv)
-       VALUES (?, ?, ?, 'member', ?, ?, ?)`,
-      [cleanName, cleanEmail, passwordHash, lang, phoneEnc, phoneIv],
+      `INSERT INTO users (name, email, password_hash, role, preferred_lang)
+       VALUES (?, ?, ?, 'member', ?)`,
+      [cleanName, cleanEmail, passwordHash, lang],
     );
+    if (cleanPhone) await savePhone(conn, ins.insertId, cleanPhone);
 
     const userId = ins.insertId;
     await conn.execute(
@@ -150,8 +130,7 @@ router.post("/logout", async (req, res) => {
 
 router.post("/password/forgot", authLimiter, async (req, res) => {
   const cleanEmail = emailStr(req.body.email);
-  if (process.env.VERCEL && (!process.env.MAIL_WEBHOOK?.startsWith("https://") ||
-      !process.env.MAIL_TOKEN)) return res.status(503).json({ error: "Recovery unavailable" });
+  if (!recoveryConfigured()) return res.status(503).json({ error: "Recovery unavailable" });
 
   const [[user]] = await pools.auth.execute(
     "SELECT id, name, email, active FROM users WHERE email = ?",
@@ -222,10 +201,8 @@ router.post("/password/reset", authLimiter, async (req, res) => {
 });
 
 router.get("/me", requireAuth, async (req, res) => {
-  const encKey = getFieldEncKey();
   const conn = await req.db.getConnection();
   try {
-    let phone = null;
     const [[row]] = await conn.execute(
       `SELECT id, name, email, role, active, bio, avatar_url, preferred_lang,
               profile_public, phone_enc, phone_iv, created_at
@@ -234,14 +211,7 @@ router.get("/me", requireAuth, async (req, res) => {
     );
     check(row, "User not found", 404);
 
-    if (row.phone_enc && row.phone_iv && encKey) {
-      await setAesMode(conn);
-      const [[dec]] = await conn.execute(
-        "SELECT CAST(AES_DECRYPT(?, UNHEX(?), ?) AS CHAR) AS phone",
-        [row.phone_enc, encKey, row.phone_iv],
-      );
-      phone = dec?.phone || null;
-    }
+    const phone = decryptPhone(row);
 
     const [[counts]] = await conn.execute(
       `SELECT

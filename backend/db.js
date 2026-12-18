@@ -76,10 +76,6 @@ async function withTx(pool, fn) {
   }
 }
 
-async function setAesMode(conn) {
-  await conn.query("SET SESSION block_encryption_mode = 'aes-256-cbc'");
-}
-
 function getFieldEncKey() {
   const key = env.FIELD_ENC_KEY || "";
   if (!key) return null;
@@ -120,7 +116,6 @@ module.exports = {
   pool: pools.admin,
   poolForUser,
   withTx,
-  setAesMode,
   getFieldEncKey,
   hash,
   verifyPassword,

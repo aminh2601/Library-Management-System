@@ -8,3 +8,5 @@ docs
 *.log
 database/benchmark.sql
 .vercel
+.mailbox
+tmp

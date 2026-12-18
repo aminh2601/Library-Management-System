@@ -1,4 +1,4 @@
-﻿-- Folio Hybrid Library Management System — MySQL 9.7 Schema (3NF)
+﻿-- Folio Hybrid Library Management System — MySQL InnoDB Schema
 -- All database references must backtick `library` (LIBRARY is reserved in MySQL 9.7).
 
 CREATE TABLE roles (
@@ -141,7 +141,7 @@ CREATE TABLE loans (
   INDEX idx_loans_returned_due (returned, due),
   INDEX idx_loans_borrowed (borrowed),
   INDEX idx_loans_member_borrowed (member_id, borrowed),
-  INDEX idx_loans_copy (copy_id)
+  INDEX idx_loans_copy (copy_id, member_id, borrowed)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE reservations (
@@ -323,3 +323,10 @@ CREATE TABLE notifications (
   INDEX idx_notif_user_read (user_id, is_read, created_at DESC),
   CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE auth_limits (
+  bucket BINARY(32) PRIMARY KEY,
+  window_start BIGINT UNSIGNED NOT NULL,
+  hits INT UNSIGNED NOT NULL,
+  INDEX idx_limit_window (window_start)
+) ENGINE=InnoDB;

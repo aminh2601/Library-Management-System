@@ -32,6 +32,10 @@ test("synthetic chronological holdout at 10", { skip: process.env.TEST_LIBRARY !
         top.forEach(item => seen.add(item.id));
         variety += new Set(top.map(item => item.category)).size;
       }
+      if (mode === "hybrid") {
+        assert.equal(hits, targets.length);
+        assert.equal(gain, targets.length);
+      }
       console.log(mode, JSON.stringify({ precision:hits/30, recall:hits/3, ndcg:gain/3, coverage:seen.size/n, categoryFraction:variety/30, meanMs:(performance.now()-start)/3 }));
     }
   } finally {

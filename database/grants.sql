@@ -105,3 +105,4 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON `library`.sessions TO 'folio_auth_role';
 GRANT SELECT, INSERT, UPDATE, DELETE ON `library`.password_reset_tokens TO 'folio_auth_role';
 GRANT SELECT ON `library`.roles TO 'folio_auth_role';
 GRANT INSERT ON `library`.audit_logs TO 'folio_auth_role';
+GRANT SELECT, INSERT, UPDATE, DELETE ON `library`.auth_limits TO 'folio_auth_role';

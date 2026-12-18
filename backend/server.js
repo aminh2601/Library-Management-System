@@ -13,6 +13,7 @@ const communityRoutes = require("./routes/community");
 const adminRoutes = require("./routes/admin");
 
 const app = express();
+if (process.env.PUBLIC_ORIGIN && !process.env.VERCEL) app.set("trust proxy", "loopback");
 const ROOT = path.resolve(__dirname, "..");
 const DIST_DIR = path.join(ROOT, "frontend", "dist");
 const PUBLIC_DIR = path.join(ROOT, "frontend", "public");

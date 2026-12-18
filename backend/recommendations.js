@@ -6,7 +6,7 @@ module.exports = function recommendations(weights = ["CONTENT", "PEERS", "QUALIT
   return `WITH target AS (SELECT CAST(? AS UNSIGNED) AS uid),
 events AS (
   SELECT user_id, book_id, 4 AS strength, created_at AS stamp, 'any' AS medium FROM favorites
-  UNION ALL SELECT member_id, cp.book_id, 2, borrowed, 'print' FROM loans JOIN copies cp ON cp.id=copy_id
+  UNION ALL SELECT member_id, cp.book_id, 2, MAX(borrowed), 'print' FROM loans JOIN copies cp ON cp.id=copy_id GROUP BY member_id,cp.book_id
   UNION ALL SELECT user_id, book_id, GREATEST(0,rating-3)*2, updated_at, 'any' FROM reviews
   UNION ALL SELECT user_id, d.book_id, IF(completed,4,progress_percent/40), r.updated_at, d.format
     FROM reading_progress r JOIN chapters ch ON ch.id=r.chapter_id JOIN digital_editions d ON d.id=ch.edition_id
@@ -17,18 +17,17 @@ events AS (
   FROM events GROUP BY user_id,book_id
 ), mine AS (
   SELECT book_id,w FROM matrix JOIN target ON uid=user_id
-), sizes AS (
-  SELECT user_id, COUNT(*) AS n FROM matrix WHERE w>0 GROUP BY user_id
 ), neighbors AS (
-  SELECT m.user_id, COUNT(*)/(s.n+(SELECT COUNT(*) FROM mine WHERE w>0)-COUNT(*)) AS similarity
-  FROM matrix m JOIN mine USING(book_id) JOIN sizes s ON s.user_id=m.user_id
-  WHERE m.w>0 AND mine.w>0 AND m.user_id<>(SELECT uid FROM target)
-  GROUP BY m.user_id,s.n
+  SELECT m.user_id, COUNT(mine.book_id)/(COUNT(*)+(SELECT COUNT(*) FROM mine WHERE w>0)-COUNT(mine.book_id)) AS similarity
+  FROM matrix m LEFT JOIN mine ON mine.book_id=m.book_id AND mine.w>0
+  WHERE m.w>0 AND m.user_id<>(SELECT uid FROM target)
+  GROUP BY m.user_id HAVING COUNT(mine.book_id)>0
 ), peers AS (
   SELECT book_id, SUM(w*LEAST(1,COALESCE(similarity,0)+IF(following_id IS NULL,0,0.2))) AS affinity
   FROM matrix LEFT JOIN neighbors USING(user_id)
   LEFT JOIN user_follows ON following_id=user_id AND follower_id=(SELECT uid FROM target)
-  WHERE similarity IS NOT NULL OR following_id IS NOT NULL GROUP BY book_id
+  WHERE (similarity IS NOT NULL OR following_id IS NOT NULL)
+    AND book_id NOT IN (SELECT book_id FROM mine) GROUP BY book_id
 ), cats AS (
   SELECT category_id, SUM(w) AS w FROM mine JOIN book_categories USING(book_id) GROUP BY category_id
 ), writers AS (

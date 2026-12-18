@@ -1,6 +1,6 @@
+const { encryptPhone, decryptPhone } = require("../phone");
 const express = require("express");
-const { randomBytes } = require("node:crypto");
-const { withTx, setAesMode, getFieldEncKey } = require("../db");
+const { withTx, getFieldEncKey } = require("../db");
 const {
   check,
   str,
@@ -83,7 +83,7 @@ router.patch("/me/profile", requireAuth, async (req, res) => {
   const updated = await withTx(req.db, async (conn) => {
     const [[existing]] = await conn.execute(
       `SELECT id, name, bio, avatar_url, preferred_lang, profile_public, phone_enc, phone_iv
-       FROM users WHERE id = ?`,
+       FROM users WHERE id = ? FOR UPDATE`,
       [req.user.id],
     );
     check(existing, "User not found", 404);
@@ -112,13 +112,7 @@ router.patch("/me/profile", requireAuth, async (req, res) => {
         phoneIv = null;
       } else {
         check(Boolean(encKey), "Phone encryption key is not configured", 400);
-        await setAesMode(conn);
-        phoneIv = randomBytes(16);
-        const [[encRow]] = await conn.execute(
-          "SELECT AES_ENCRYPT(?, UNHEX(?), ?) AS enc",
-          [cleanPhone, encKey, phoneIv],
-        );
-        phoneEnc = encRow.enc;
+        [phoneEnc, phoneIv] = encryptPhone(req.user.id, cleanPhone);
       }
     }
 
@@ -129,16 +123,7 @@ router.patch("/me/profile", requireAuth, async (req, res) => {
       [name, bio, avatarUrl, preferredLang, profilePublic, phoneEnc, phoneIv, req.user.id],
     );
 
-    let phone = null;
-    if (phoneEnc && phoneIv && encKey) {
-      await setAesMode(conn);
-      const [[dec]] = await conn.execute(
-        "SELECT CAST(AES_DECRYPT(?, UNHEX(?), ?) AS CHAR) AS phone",
-        [phoneEnc, encKey, phoneIv],
-      );
-      phone = dec?.phone || null;
-    }
-
+    const phone = decryptPhone({ id: req.user.id, phone_enc: phoneEnc, phone_iv: phoneIv });
     const [[row]] = await conn.execute(
       `SELECT id, name, email, role, bio, avatar_url, preferred_lang, profile_public
        FROM users WHERE id = ?`,

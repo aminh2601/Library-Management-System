@@ -11,6 +11,16 @@ test(
   async (t) => {
     const { baseUrl } = await startTestServer(t);
     const stamp = uniqueStamp();
+    const { increment } = require("../backend/middleware/auth-limit");
+    // Repeat only if the eight requests straddled the database minute boundary.
+    for (let round=0;round<2;round++) {
+      const [[{ minute }]] = await pools.auth.query("SELECT UNIX_TIMESTAMP() DIV 60 AS minute");
+      const counts = await Promise.all(Array.from({length: 8}, () => increment("qa:" + stamp + round)));
+      const [[end]] = await pools.auth.query("SELECT UNIX_TIMESTAMP() DIV 60 AS minute");
+      if (!round && end.minute !== minute) continue;
+      assert.deepEqual(counts.sort(), [1,2,3,4,5,6,7,8]);
+      break;
+    }
     const dbName = getDbName();
 
     // 1. Inspect SHOW GRANTS for all 5 MySQL accounts if root creds are available, plus verify direct privilege denials
@@ -123,13 +133,34 @@ test(
     );
     const aliceId = regRes.data.user.id;
 
-    // Verify AES-256-CBC phone encryption in DB and decryption via /me + /users/:id
+    // Verify AES-256-GCM phone encryption in DB and decryption via /me + /users/:id
     const [[rawUserRow]] = await pools.auth.execute(
       "SELECT phone_enc, phone_iv FROM users WHERE id = ?",
       [aliceId],
     );
     assert.ok(Buffer.isBuffer(rawUserRow.phone_enc));
     assert.ok(!rawUserRow.phone_enc.toString("utf8").includes("912345678"));
+
+    const { decryptPhone } = require("../backend/phone");
+    const record = { ...rawUserRow, id: aliceId };
+    assert.equal(record.phone_iv.length, 12);
+    assert.throws(() => decryptPhone({ ...record, id: aliceId+1 }));
+    for (const field of ["phone_iv", "phone_enc"]) {
+      const bytes = Buffer.from(record[field]);
+      bytes[0] ^= 1;
+      assert.throws(() => decryptPhone({ ...record, [field]: bytes }));
+    }
+    const migrate = require("../scripts/migrate-phones");
+    const { withTx } = require("../backend/db");
+    await withTx(pools.auth, async db => {
+      await db.query("SET SESSION block_encryption_mode = 'aes-256-cbc'");
+      const iv = require("node:crypto").randomBytes(16);
+      await db.execute("UPDATE users SET phone_iv=?,phone_enc=AES_ENCRYPT(?,UNHEX(?),?) WHERE id=?",
+        [iv,"+84912345678",process.env.FIELD_ENC_KEY,iv,aliceId]);
+      assert.equal(await migrate(db,false),1);
+      assert.equal(await migrate(db,true),1);
+      assert.equal(await migrate(db,true),0);
+    });
 
     const meAlice = await readerA("GET", "/me");
     assert.equal(meAlice.data.user.phone, "+84912345678");
@@ -190,6 +221,9 @@ test(
 
     // 3. Password recovery flow: identical response, mailbox delivery, expired token, session revocation, no reuse
     clearOutbox();
+    for (let n=0; n<4; n++) {
+      await guest("POST", "/password/forgot", {email:`limit-${stamp}@example.test`}, n===3 ? 429 : 200);
+    }
     const msgKnown = await guest("POST", "/password/forgot", { email: `alice-${stamp}@example.test` });
     const msgUnknown = await guest("POST", "/password/forgot", { email: `nobody-${stamp}@example.test` });
     assert.equal(msgKnown.data.message, msgUnknown.data.message);
