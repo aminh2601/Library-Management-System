@@ -11,7 +11,7 @@
   --amber-glow: rgba(255, 170, 51, 0.14);
   --text: #faf7f2;
   --text-muted: #a69f94;
-  --text-dim: #7c756b;
+  --text-dim: #a29a90;
   --danger: #e05a47;
   --success: #46b87b;
   --info: #5ca4d6;
@@ -69,7 +69,7 @@ textarea {
   outline-offset: 2px;
 }
 
-button {
+button, :where(a[data-button]) {
   cursor: pointer;
   border: 1px solid var(--border);
   background: var(--panel-elevated);
@@ -81,7 +81,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  transition: border-color 0.15s ease, transform 0.1s ease;
 }
 
 button:hover:not(:disabled) {

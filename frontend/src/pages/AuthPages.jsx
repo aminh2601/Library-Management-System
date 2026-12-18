@@ -20,7 +20,7 @@ export function LoginPage() {
     setError("");
     try {
       await login(email, password);
-      navigate(returnTo.startsWith("/") ? returnTo : "/");
+      navigate(/^\/(?![\/\\])/.test(returnTo) ? returnTo : "/");
     } catch (err) {
       setError(err.message);
     }
@@ -41,7 +41,7 @@ export function LoginPage() {
       <button type="submit" className="btn-amber">{t("nav.signIn")}</button>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
         <Link to="/forgot-password" className="muted">{t("auth.forgotLink")}</Link>
-        <Link to="/register" style={{ color: "var(--amber-soft)" }}>{t("nav.register")}</Link>
+        <Link to="/register" style={{ color: "var(--amber-soft)", textDecoration: "underline" }}>{t("nav.register")}</Link>
       </div>
     </form>
   );
@@ -91,7 +91,7 @@ export function RegisterPage() {
       <button type="submit" className="btn-amber">{t("nav.register")}</button>
       <div style={{ fontSize: 13 }} className="muted">
         {t("auth.haveAccount")}{" "}
-        <Link to="/login" style={{ color: "var(--amber-soft)" }}>{t("nav.signIn")}</Link>
+        <Link to="/login" style={{ color: "var(--amber-soft)", textDecoration: "underline" }}>{t("nav.signIn")}</Link>
       </div>
     </form>
   );

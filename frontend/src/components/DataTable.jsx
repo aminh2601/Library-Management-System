@@ -50,7 +50,7 @@ export function DataTable({
         </div>
       </div>
 
-      <div className="data-table-wrap">
+      <div className="data-table-wrap" tabIndex={0}>
         <table className="data-table">
           <thead>
             <tr>

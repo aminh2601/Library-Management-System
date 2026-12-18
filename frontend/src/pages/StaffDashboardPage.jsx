@@ -105,6 +105,15 @@ export function StaffDashboardPage() {
     return <div className="alert-error">Staff privileges required.</div>;
   }
 
+  async function updateAndRefresh(path, options) {
+    try {
+      await apiFetch(path, options);
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   const availableCopies = copies.filter((c) => Boolean(c.is_available));
   const activeMembers = people.filter((p) => p.role === "member" && p.active);
 
@@ -262,10 +271,10 @@ export function StaffDashboardPage() {
             />
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 16 }}>
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>Top Borrowed (DENSE_RANK)</h3>
-              <table className="data-table">
+              <div tabIndex={0} style={{ overflowX: "auto" }}><table className="data-table">
                 <thead><tr><th>#</th><th>Book</th><th>Loans</th></tr></thead>
                 <tbody>
                   {report.topBooksOverall.map((b) => (
@@ -276,12 +285,12 @@ export function StaffDashboardPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
 
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>By Period Rank</h3>
-              <table className="data-table">
+              <div tabIndex={0} style={{ overflowX: "auto" }}><table className="data-table">
                 <thead><tr><th>Period</th><th>Rank</th><th>Book</th><th>Loans</th></tr></thead>
                 <tbody>
                   {report.topBooksByPeriod.slice(0, 12).map((b, i) => (
@@ -293,7 +302,7 @@ export function StaffDashboardPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </div>
         </div>
@@ -340,20 +349,14 @@ export function StaffDashboardPage() {
                       <button
                         type="button"
                         className="btn-amber btn-sm"
-                        onClick={async () => {
-                          await apiFetch(`/loans/${r.id}/return`, { method: "POST", body: {} });
-                          await loadData();
-                        }}
+                        onClick={() => updateAndRefresh(`/loans/${r.id}/return`, { method: "POST", body: {} })}
                       >
                         {t("dashboard.checkin")}
                       </button>
                       <button
                         type="button"
                         className="btn-danger btn-sm"
-                        onClick={async () => {
-                          await apiFetch(`/loans/${r.id}/lost`, { method: "POST", body: {} });
-                          await loadData();
-                        }}
+                        onClick={() => updateAndRefresh(`/loans/${r.id}/lost`, { method: "POST", body: {} })}
                       >
                         {t("dashboard.reportLost")}
                       </button>
@@ -379,10 +382,7 @@ export function StaffDashboardPage() {
                   <button
                     type="button"
                     className="btn-danger btn-sm"
-                    onClick={async () => {
-                      await apiFetch(`/reservations/${r.id}`, { method: "DELETE" });
-                      await loadData();
-                    }}
+                    onClick={() => updateAndRefresh(`/reservations/${r.id}`, { method: "DELETE" })}
                   >
                     {t("common.cancel")}
                   </button>
@@ -416,20 +416,14 @@ export function StaffDashboardPage() {
                       <button
                         type="button"
                         className="btn-amber btn-sm"
-                        onClick={async () => {
-                          await apiFetch(`/fines/${r.id}/settle`, { method: "POST", body: { status: "paid" } });
-                          await loadData();
-                        }}
+                        onClick={() => updateAndRefresh(`/fines/${r.id}/settle`, { method: "POST", body: { status: "paid" } })}
                       >
                         {t("dashboard.settlePaid")}
                       </button>
                       <button
                         type="button"
                         className="btn-sm"
-                        onClick={async () => {
-                          await apiFetch(`/fines/${r.id}/settle`, { method: "POST", body: { status: "waived" } });
-                          await loadData();
-                        }}
+                        onClick={() => updateAndRefresh(`/fines/${r.id}/settle`, { method: "POST", body: { status: "waived" } })}
                       >
                         {t("dashboard.settleWaived")}
                       </button>

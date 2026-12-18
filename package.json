@@ -14,11 +14,16 @@
     "start:local": "node scripts/dev-local.js",
     "setup": "node --env-file-if-exists=.env backend/setup.js",
     "build": "npm --prefix frontend run build",
-    "build:vercel": "npm run build && mkdir -p frontend/dist/media/audio && cp -R backend/media/audio/. frontend/dist/media/audio/",
+    "build:vercel": "npm run build && node -e \"require('node:fs').cpSync('backend/media/audio','frontend/dist/media/audio',{recursive:true})\"",
     "dev:frontend": "npm --prefix frontend run dev",
     "seed:generate": "node scripts/generate-catalog.js",
     "test": "node --env-file-if-exists=.env --test tests/*.test.js",
+    "test:browser": "node scripts/run-isolated-tests.js --browser",
     "test:isolated": "node scripts/run-isolated-tests.js",
     "benchmark": "node scripts/run-benchmark.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "playwright": "^1.66.1"
   }
 }

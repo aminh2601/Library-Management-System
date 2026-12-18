@@ -216,20 +216,16 @@ export function HomePage() {
                 )}
 
                 {featured.ebook_edition_id && (
-                  <Link to={`/reader/${featured.ebook_edition_id}`}>
-                    <button type="button" className={featured.audiobook_edition_id ? "btn-outline" : "btn-amber"}>
+                  <Link to={`/reader/${featured.ebook_edition_id}`} data-button="" className={featured.audiobook_edition_id ? "btn-outline" : "btn-amber"}>
                       <BookOpen size={16} />
                       <span>{t("book.readEbook")}</span>
-                    </button>
-                  </Link>
+                    </Link>
                 )}
 
-                <Link to={`/books/${featured.id}`}>
-                  <button type="button" className={featured.audiobook_edition_id || featured.ebook_edition_id ? "btn-ghost" : "btn-amber"}>
+                <Link to={`/books/${featured.id}`} data-button="" className={featured.audiobook_edition_id || featured.ebook_edition_id ? "btn-ghost" : "btn-amber"}>
                     <Bookmark size={16} />
                     <span>{t("book.reserve")}</span>
-                  </button>
-                </Link>
+                  </Link>
               </div>
 
               <div className="hero-availability-note">{heroAvailabilityLine()}</div>

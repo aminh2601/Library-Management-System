@@ -138,12 +138,10 @@ export function ReaderPage() {
       {/* Reader Toolbar */}
       <div className="panel" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Link to={`/books/${edition.book_id}`}>
-            <button type="button" className="btn-sm">
+          <Link to={`/books/${edition.book_id}`} data-button="" className="btn-sm">
               <ArrowLeft size={15} />
               <span>{t("reader.backToBook")}</span>
-            </button>
-          </Link>
+            </Link>
           <button type="button" className="btn-sm" onClick={() => setTocOpen((v) => !v)}>
             <List size={15} />
             <span>{t("reader.toc")}</span>
@@ -163,11 +161,11 @@ export function ReaderPage() {
           </select>
 
           <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <button type="button" className="btn-sm" aria-label="Decrease font size" onClick={() => setFontSize((s) => Math.max(14, s - 2))}>
+            <button type="button" className="btn-sm" aria-label="A- Decrease font size" onClick={() => setFontSize((s) => Math.max(14, s - 2))}>
               A-
             </button>
             <span className="muted" style={{ fontSize: 12, minWidth: 32, textAlign: "center" }}>{fontSize}px</span>
-            <button type="button" className="btn-sm" aria-label="Increase font size" onClick={() => setFontSize((s) => Math.min(28, s + 2))}>
+            <button type="button" className="btn-sm" aria-label="A+ Increase font size" onClick={() => setFontSize((s) => Math.min(28, s + 2))}>
               A+
             </button>
           </div>

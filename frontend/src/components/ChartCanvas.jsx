@@ -58,7 +58,7 @@ export function ChartCanvas({ labels, data, label = "Loans" }) {
 
   return (
     <div style={{ height: 280, position: "relative" }}>
-      <canvas ref={canvasRef} aria-label={label} />
+      <canvas style={{ maxWidth: "100%" }} role="img" ref={canvasRef} aria-label={label} />
     </div>
   );
 }

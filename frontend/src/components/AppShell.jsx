@@ -134,7 +134,7 @@ export function AppShell() {
                 type="button"
                 className="btn-sm btn-outline"
                 onClick={toggleLanguage}
-                aria-label={t("app.language")}
+                aria-label={lang.toUpperCase() + " " + t("app.language")}
                 title={t("app.language")}
               >
                 <Globe size={14} />
@@ -161,17 +161,13 @@ export function AppShell() {
                 </>
               ) : (
                 <>
-                  <Link to="/login">
-                    <button type="button" className="btn-sm btn-ghost">
+                  <Link to="/login" data-button="" className="btn-sm btn-ghost">
                       <LogIn size={15} />
                       <span>{t("nav.signIn")}</span>
-                    </button>
-                  </Link>
-                  <Link to="/register">
-                    <button type="button" className="btn-sm btn-amber">
+                    </Link>
+                  <Link to="/register" data-button="" className="btn-sm btn-amber">
                       {t("nav.register")}
-                    </button>
-                  </Link>
+                    </Link>
                 </>
               )}
             </div>
