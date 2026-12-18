@@ -112,15 +112,18 @@ router.post("/login", authLimiter, async (req, res) => {
     [cleanEmail],
   );
 
-  const ok = Boolean(user && user.active) && (await verifyPassword(rawPassword, user?.password_hash));
+  const ok = (await verifyPassword(rawPassword, user?.password_hash)) && user?.active;
   check(ok, "Invalid credentials", 401);
 
   const token = randomBytes(32).toString("hex");
   await pools.auth.query("DELETE FROM sessions WHERE expires <= NOW()");
-  await pools.auth.execute(
-    "INSERT INTO sessions (token, user_id, expires) VALUES (?, ?, NOW() + INTERVAL 8 HOUR)",
-    [digest(token), user.id],
+  const [insert] = await pools.auth.execute(
+    `INSERT INTO sessions (token, user_id, expires)
+     SELECT ?, id, NOW() + INTERVAL 8 HOUR FROM users
+     WHERE id = ? AND active AND password_hash = ? AND role = ? FOR SHARE`,
+    [digest(token), user.id, user.password_hash, user.role],
   );
+  check(insert.affectedRows, "Invalid credentials", 401);
 
   setSessionCookie(res, token);
   res.json({

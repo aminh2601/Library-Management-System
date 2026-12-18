@@ -56,7 +56,9 @@ async function resolveEntityId(conn, table, name) {
 // Public catalog endpoints
 router.get("/books", async (req, res) => {
   const { page, limit, offset } = parsePagination(req.query, 24, 100);
-  const orderBy = pickSort(req.query.sort, BOOK_SORT_MAP, "title");
+  let orderBy = pickSort(req.query.sort === "relevance" ? "title" : req.query.sort, BOOK_SORT_MAP, "title") + ", c.id";
+  let source = "catalog c";
+  const ranking = [];
   const includeArchived =
     req.query.includeArchived === "true" &&
     req.user &&
@@ -70,9 +72,19 @@ router.get("/books", async (req, res) => {
   }
 
   if (typeof req.query.q === "string" && req.query.q.trim()) {
-    const like = `%${req.query.q.trim()}%`;
-    where.push("(c.title LIKE ? OR c.authors LIKE ? OR c.isbn LIKE ? OR c.categories LIKE ?)");
-    params.push(like, like, like, like);
+    const q = str(req.query.q, 128, "query");
+    const literal = q.replace(/[!%_]/g, "!$&");
+    const like = `%${literal}%`;
+    const match = q.length >= 3 ? "MATCH(b.title,b.description) AGAINST (? IN NATURAL LANGUAGE MODE)" : "(0+0)";
+    source += " JOIN books b ON b.id=c.id";
+    where.push(`(b.isbn=? OR b.title LIKE ? ESCAPE '!' OR c.authors LIKE ? ESCAPE '!' OR c.categories LIKE ? ESCAPE '!' OR ${match})`);
+    params.push(q, like, like, like);
+    if (q.length >= 3) params.push(q);
+    if (!req.query.sort || req.query.sort === "relevance") {
+      orderBy = `(b.isbn <=> ?) DESC, (b.title LIKE ? ESCAPE '!') DESC, ${match} DESC, c.title, c.id`;
+      ranking.push(q, literal + "%");
+      if (q.length >= 3) ranking.push(q);
+    }
   }
 
   if (typeof req.query.format === "string" && req.query.format) {
@@ -119,12 +131,12 @@ router.get("/books", async (req, res) => {
 
   const whereSql = where.length ? "WHERE " + where.join(" AND ") : "";
   const [[countRow]] = await req.db.execute(
-    `SELECT COUNT(*) AS total FROM catalog c ${whereSql}`,
+    `SELECT COUNT(*) AS total FROM ${source} ${whereSql}`,
     params,
   );
   const [items] = await req.db.execute(
-    `SELECT * FROM catalog c ${whereSql} ORDER BY ${orderBy} LIMIT ${limit} OFFSET ${offset}`,
-    params,
+    `SELECT c.* FROM ${source} ${whereSql} ORDER BY ${orderBy} LIMIT ${limit} OFFSET ${offset}`,
+    [...params, ...ranking],
   );
 
   res.json({

@@ -121,7 +121,7 @@ async function setup(options = {}) {
   const db = await mysql.createConnection({
     ...config,
     port: options.port || config.port,
-    user: "root",
+    user: options.port ? "root" : env.MYSQL_SETUP_USER || "root",
     password: rootPassword,
     multipleStatements: true,
   });

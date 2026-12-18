@@ -419,53 +419,8 @@ router.delete("/collections/:id/books/:bookId", requireAuth, async (req, res) =>
 // Personalized Recommendations (falls back to popular/top-rated for cold-start users)
 router.get("/me/recommendations", requireAuth, async (req, res) => {
   const uid = req.user.id;
-  const [personalized] = await req.db.execute(
-    `WITH user_cats AS (
-       SELECT bc.category_id, COUNT(*) AS weight
-       FROM book_categories bc
-       WHERE bc.book_id IN (
-         SELECT book_id FROM favorites WHERE user_id = ?
-         UNION
-         SELECT cp.book_id FROM loans l JOIN copies cp ON cp.id = l.copy_id WHERE l.member_id = ?
-       )
-       GROUP BY bc.category_id
-     ),
-     user_authors AS (
-       SELECT author_id FROM author_follows WHERE user_id = ?
-     ),
-     seen_books AS (
-       SELECT book_id FROM favorites WHERE user_id = ?
-       UNION
-       SELECT cp.book_id FROM loans l JOIN copies cp ON cp.id = l.copy_id WHERE l.member_id = ?
-     )
-     SELECT c.*,
-            (
-              COALESCE((SELECT SUM(uc.weight) FROM book_categories bc JOIN user_cats uc ON uc.category_id = bc.category_id WHERE bc.book_id = c.id), 0) * 3
-              + (SELECT COUNT(*) FROM book_authors ba JOIN user_authors ua ON ua.author_id = ba.author_id WHERE ba.book_id = c.id) * 4
-              + c.avg_rating
-              + LEAST(c.popularity, 10) * 0.2
-            ) AS score
-     FROM catalog c
-     WHERE c.archived = FALSE
-       AND c.id NOT IN (SELECT book_id FROM seen_books)
-     ORDER BY score DESC, c.popularity DESC, c.id ASC
-     LIMIT 12`,
-    [uid, uid, uid, uid, uid],
-  );
-
-  const [[hasSignals]] = await req.db.execute(
-    `SELECT (
-       EXISTS(SELECT 1 FROM favorites WHERE user_id = ?) OR
-       EXISTS(SELECT 1 FROM loans WHERE member_id = ?) OR
-       EXISTS(SELECT 1 FROM author_follows WHERE user_id = ?)
-     ) AS active_signals`,
-    [uid, uid, uid],
-  );
-
-  res.json({
-    strategy: hasSignals.active_signals ? "personalized" : "trending",
-    items: personalized,
-  });
+  const [items] = await req.db.execute(require("../recommendations")(), [uid]);
+  res.json({ strategy: items[0]?.personal ? "personalized" : "trending", items });
 });
 
 module.exports = router;

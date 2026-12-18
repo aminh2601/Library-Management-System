@@ -2,6 +2,7 @@ const { writeFileSync } = require("node:fs");
 const path = require("node:path");
 const mysql = require("mysql2/promise");
 const { startIsolatedMySQL } = require("./isolated-mysql");
+process.env.DB_HOST = "127.0.0.1";
 const { setup } = require("../backend/setup");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -196,7 +197,18 @@ ORDER BY l.borrowed DESC`;
       ? (withoutIndex.medianMs / withIndex.medianMs).toFixed(1)
       : "N/A";
 
-    const md = `# Folio Query Performance Benchmark Results (MySQL 9.7)
+    const [[version]] = await conn.query("SELECT VERSION() AS v");
+    let plans = "";
+    for (const [name, sql] of Object.entries({
+      fulltext: "SELECT id,title FROM books WHERE MATCH(title,description) AGAINST ('History')",
+      overdue: "SELECT id FROM loans WHERE returned IS NULL AND due < CURDATE()",
+      dashboard: "SELECT status, COUNT(*) FROM loans GROUP BY status",
+      recommendations: require("../backend/recommendations")().replace("?", String(targetMemberId)),
+    })) {
+      const result = await measureExplain(conn, "EXPLAIN ANALYZE " + sql);
+      plans += "\n### " + name + " (" + result.medianMs + " ms)\n\n~~~text\n" + result.planText + "\n~~~\n";
+    }
+    const md = `# Folio Query Performance Benchmark Results (MySQL ${version.v})
 
 Generated deterministically on a separate \`${benchDb}\` database (**${Number(totalRow.cnt).toLocaleString()}** total synthetic loans across 500 members and 233 copies, Mulberry32 seed \`20261217\`).
 
@@ -233,7 +245,7 @@ ${withIndex.planText}
 ## 2. Benchmark B: Cases Where an Index Does NOT Improve Performance
 
 ### B1. Low-Selectivity Predicate (\`SELECT MAX(due) FROM loans WHERE status = 'returned'\`, ~100% of rows)
-Adding a secondary index \`idx_bench_status (status)\` on a low-selectivity column (\`status = 'returned'\` matching all 110,000 rows) caused MySQL to perform 110,000 random secondary-index lookups (**\${lowSelectivity.medianMs} ms**), which is **slower** than a sequential table scan (**\${withoutIndex.medianMs} ms** on 100k rows) and adds write overhead.
+This run measures a low-selectivity predicate with the status index present. The history query uses a different workload and cannot serve as its control.
 
 - **Median Execution Time:** ${lowSelectivity.medianMs} ms
 
@@ -251,7 +263,7 @@ ${leadingWildcard.planText}
 \`\`\`
 `;
 
-    writeFileSync(path.join(ROOT, "docs", "benchmark-results.md"), md, "utf8");
+    writeFileSync(path.join(ROOT, "docs", "benchmark-results.md"), md + plans, "utf8");
     console.log(
       `Benchmark complete (${totalRow.cnt} loans). Without index: ${withoutIndex.medianMs} ms vs With index: ${withIndex.medianMs} ms (${speedup}x speedup).`,
     );

@@ -28,7 +28,7 @@ async function main() {
     const exitCode = await new Promise((resolve) => {
       const child = spawn(
         process.execPath,
-        ["--test", "tests/deployment.test.js", "tests/library.test.js", "tests/concurrency.test.js", "tests/security.test.js", "tests/reports.test.js", "tests/features-p1-and-digital.test.js"],
+        ["--test", "--test-concurrency=1", "tests/deployment.test.js", "tests/discovery.test.js", "tests/library.test.js", "tests/concurrency.test.js", "tests/security.test.js", "tests/reports.test.js", "tests/features-p1-and-digital.test.js"],
         {
           cwd: ROOT,
           stdio: "inherit",
