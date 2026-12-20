@@ -4,6 +4,8 @@ export default {
     tagline: "Thư viện Lai",
     searchPlaceholder: "Tìm sách, tác giả, ISBN…",
     language: "Ngôn ngữ",
+    lightMode: "Chế độ sáng",
+    lightModeHint: "Tự động đổi: sáng từ 06:00, tối từ 18:00. Gạt công tắc để đổi thủ công cho tới mốc chuyển tiếp theo.",
     skipToContent: "Chuyển tới nội dung",
   },
   nav: {

@@ -1,0 +1,186 @@
+/*
+ * Light mode for Midnight Amber, plus the light/dark switch in the top bar.
+ * Dark stays the default stylesheet (theme.css + layout.css); everything below the
+ * switch section only applies when <html data-theme="light">.
+ * All text/background pairs were checked against WCAG AA (4.5:1).
+ */
+
+/* ---------- Light / dark switch (both modes) ---------- */
+
+.theme-switch,
+.theme-switch:hover:not(:disabled) {
+  padding: 2px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+.theme-switch-track {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--panel-elevated);
+  border: 1px solid var(--border-strong);
+}
+
+.theme-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--amber);
+  color: #0d0d0d;
+  transition: transform 0.2s ease;
+}
+
+.theme-switch[aria-checked="true"] .theme-switch-knob {
+  transform: translateX(22px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-knob {
+    transition: none;
+  }
+}
+
+/* ---------- Light palette ---------- */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f3ec;
+  --panel: #ffffff;
+  --rail: #f1ebe1;
+  --panel-elevated: #f3ede3;
+  --hover: #ebe3d6;
+  --border: #e2d9cb;
+  --border-strong: #cdbfa9;
+  --amber: #ffaa33; /* brand amber stays for fills (buttons, knob, underlines) */
+  --amber-soft: #8f4c00; /* darker amber for text, readable on light backgrounds */
+  --amber-glow: rgba(255, 170, 51, 0.18);
+  --text: #1f1a14;
+  --text-muted: #5f564b;
+  --text-dim: #6b6256;
+  --danger: #c2412d;
+  --success: #2f8a57;
+  --info: #2f6fa3;
+  --chart-grid: rgba(31, 26, 20, 0.08);
+}
+
+[data-theme="light"] :focus-visible {
+  outline-color: #b25e00;
+}
+
+/* ---------- Controls ---------- */
+
+[data-theme="light"] .btn-amber:hover:not(:disabled) {
+  background: #ffbf5e;
+  border-color: #ffbf5e;
+}
+
+[data-theme="light"] .btn-outline,
+[data-theme="light"] input,
+[data-theme="light"] select,
+[data-theme="light"] textarea {
+  background: #ffffff;
+}
+
+[data-theme="light"] .btn-outline:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--border-strong);
+}
+
+[data-theme="light"] .btn-danger {
+  color: #a8321f;
+}
+
+/* Status colours: the dark theme's pastel text would be unreadable on white. */
+[data-theme="light"] .badge-success {
+  color: #1d6b41;
+}
+
+[data-theme="light"] .badge-danger {
+  color: #a8321f;
+}
+
+[data-theme="light"] .badge-info {
+  color: #1f5f8f;
+}
+
+[data-theme="light"] .alert-error {
+  color: #9c2f1d;
+}
+
+[data-theme="light"] .alert-success {
+  color: #1d6b41;
+}
+
+/* ---------- Shell ---------- */
+
+[data-theme="light"] .topbar {
+  background: rgba(247, 243, 236, 0.92);
+}
+
+[data-theme="light"] .nav-link.active {
+  background: #efe6d6;
+}
+
+[data-theme="light"] .nav-link.active svg,
+[data-theme="light"] .shelf-view-all,
+[data-theme="light"] .mobile-nav a.active {
+  color: var(--amber-soft);
+}
+
+[data-theme="light"] .shelf-view-all:hover {
+  color: var(--text);
+}
+
+[data-theme="light"] .player-bar {
+  background: rgba(255, 255, 255, 0.97);
+}
+
+[data-theme="light"] .drawer-backdrop,
+[data-theme="light"] .modal-backdrop {
+  background: rgba(31, 26, 20, 0.45);
+}
+
+/* ---------- Covers and cards: softer shadows on a light page ---------- */
+
+[data-theme="light"] .hero-featured-cover {
+  border-color: rgba(31, 26, 20, 0.12);
+  box-shadow: 0 18px 36px rgba(60, 40, 10, 0.25);
+}
+
+[data-theme="light"] .hero-cover {
+  border-color: rgba(31, 26, 20, 0.1);
+  box-shadow: 0 16px 32px rgba(60, 40, 10, 0.22);
+}
+
+[data-theme="light"] .book-card-cover {
+  background: #e9e1d3;
+  box-shadow: 0 8px 18px rgba(60, 40, 10, 0.16);
+}
+
+[data-theme="light"] .book-card:hover .book-card-cover {
+  border-color: var(--border-strong);
+  box-shadow: 0 14px 26px rgba(60, 40, 10, 0.24);
+}
+
+/* ---------- Tables ---------- */
+
+[data-theme="light"] .data-table th {
+  background: #f4eee4;
+}
+
+[data-theme="light"] .data-table td {
+  border-bottom-color: #ece4d7;
+}
+
+[data-theme="light"] .data-table tr:hover td {
+  background: #faf6ef;
+}

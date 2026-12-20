@@ -1,11 +1,26 @@
 import React, { useEffect, useRef } from "react";
 import { Chart, registerables } from "chart.js";
+import { useTheme } from "../context/ThemeContext";
 
 Chart.register(...registerables);
+
+// Chart.js draws on a canvas, so it cannot use CSS variables directly: read them from the page.
+function themeColors() {
+  const css = getComputedStyle(document.documentElement);
+  const read = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+  return {
+    bar: read("--amber", "#FFAA33"),
+    barBorder: read("--amber-soft", "#FFD580"),
+    text: read("--text", "#FAF7F2"),
+    ticks: read("--text-muted", "#B5AEA4"),
+    grid: read("--chart-grid", "rgba(255,255,255,0.06)"),
+  };
+}
 
 export function ChartCanvas({ labels, data, label = "Loans" }) {
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
+  const { theme } = useTheme();
 
   useEffect(() => {
     const ctx = canvasRef.current;
@@ -13,6 +28,7 @@ export function ChartCanvas({ labels, data, label = "Loans" }) {
     if (chartRef.current) {
       chartRef.current.destroy();
     }
+    const colors = themeColors();
 
     chartRef.current = new Chart(ctx, {
       type: "bar",
@@ -22,8 +38,8 @@ export function ChartCanvas({ labels, data, label = "Loans" }) {
           {
             label,
             data,
-            backgroundColor: "#FFAA33",
-            borderColor: "#FFD580",
+            backgroundColor: colors.bar,
+            borderColor: colors.barBorder,
             borderWidth: 1,
             borderRadius: 6,
           },
@@ -32,17 +48,17 @@ export function ChartCanvas({ labels, data, label = "Loans" }) {
       options: {
         maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: "#FAF7F2" } },
+          legend: { labels: { color: colors.text } },
         },
         scales: {
           x: {
-            ticks: { color: "#B5AEA4" },
-            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { color: colors.ticks },
+            grid: { color: colors.grid },
           },
           y: {
             beginAtZero: true,
-            ticks: { color: "#B5AEA4", precision: 0 },
-            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { color: colors.ticks, precision: 0 },
+            grid: { color: colors.grid },
           },
         },
       },
@@ -54,7 +70,7 @@ export function ChartCanvas({ labels, data, label = "Loans" }) {
         chartRef.current = null;
       }
     };
-  }, [labels, data, label]);
+  }, [labels, data, label, theme]);
 
   return (
     <div style={{ height: 280, position: "relative" }}>

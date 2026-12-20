@@ -128,7 +128,7 @@ export function BookDetailPage() {
       <section
         className="hero-card"
         style={{
-          background: `radial-gradient(circle at 18% 20%, ${book.cover_color || "#8C4A27"}55, #181715 74%)`,
+          "--cover-tint": `${book.cover_color || "#8C4A27"}55`,
         }}
       >
         <img
@@ -200,7 +200,7 @@ export function BookDetailPage() {
             )}
 
             <button type="button" onClick={toggleFavorite}>
-              <Heart size={16} fill={userState?.isFavorite ? "#FFAA33" : "none"} color={userState?.isFavorite ? "#FFAA33" : "currentColor"} />
+              <Heart size={16} fill={userState?.isFavorite ? "var(--amber)" : "none"} color={userState?.isFavorite ? "var(--amber)" : "currentColor"} />
               {userState?.isFavorite ? t("book.favorited") : t("book.favorite")}
             </button>
 
@@ -329,7 +329,7 @@ export function BookDetailPage() {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {reviews.map((rev) => (
-              <div key={rev.id} style={{ padding: 12, borderRadius: 8, background: "#141311", border: "1px solid var(--border)" }}>
+              <div key={rev.id} style={{ padding: 12, borderRadius: 8, background: "var(--rail)", border: "1px solid var(--border)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                   <Link to={`/profiles/${rev.user_id}`} style={{ fontWeight: 700, color: "var(--amber-soft)" }}>
                     {rev.reviewer_name}

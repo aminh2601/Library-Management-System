@@ -10,8 +10,11 @@ import {
   LogOut,
   LogIn,
   Globe,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import { useI18n } from "../i18n";
 import { apiFetch } from "../api";
@@ -30,6 +33,7 @@ export function AppShell() {
   const { user, counts, isStaff, logout, refreshMe } = useAuth();
   const { mobileOpen, setMobileOpen } = useAudioPlayer();
   const { t, lang, setLang, formatCategory } = useI18n();
+  const { isLight, setLightMode } = useTheme();
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
 
@@ -139,6 +143,22 @@ export function AppShell() {
               >
                 <Globe size={14} />
                 <span>{lang.toUpperCase()}</span>
+              </button>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isLight}
+                aria-label={t("app.lightMode")}
+                title={t("app.lightModeHint")}
+                className="theme-switch"
+                onClick={() => setLightMode(!isLight)}
+              >
+                <span className="theme-switch-track" aria-hidden="true">
+                  <span className="theme-switch-knob">
+                    {isLight ? <Sun size={12} /> : <Moon size={12} />}
+                  </span>
+                </span>
               </button>
 
               {user ? (

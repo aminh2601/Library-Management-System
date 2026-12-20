@@ -4,6 +4,8 @@ export default {
     tagline: "Hybrid Library",
     searchPlaceholder: "Search title, author, ISBN…",
     language: "Language",
+    lightMode: "Light mode",
+    lightModeHint: "Switches automatically: light from 06:00, dark from 18:00. Flipping it overrides that until the next switch time.",
     skipToContent: "Skip to content",
   },
   nav: {

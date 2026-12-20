@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { I18nProvider } from "./i18n";
+import { ThemeProvider } from "./context/ThemeContext";
 import { AuthProvider } from "./context/AuthContext";
 import { AudioPlayerProvider } from "./context/AudioPlayerContext";
 import { AppShell } from "./components/AppShell";
@@ -24,31 +25,33 @@ const StaffDashboardPage = React.lazy(() =>
 export default function App() {
   return (
     <I18nProvider>
-      <AuthProvider>
-        <AudioPlayerProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route element={<AppShell />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/search" element={<SearchPage />} />
-                <Route path="/books/:id" element={<BookDetailPage />} />
-                <Route path="/authors/:id" element={<AuthorPage />} />
-                <Route path="/reader/:editionId" element={<ReaderPage />} />
-                <Route path="/library" element={<LibraryPage />} />
-                <Route path="/collections/:id" element={<CollectionDetailPage />} />
-                <Route path="/profile" element={<MyProfilePage />} />
-                <Route path="/profiles/:id" element={<PublicProfilePage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
-                <Route path="/dashboard" element={<React.Suspense fallback={<progress />}><StaffDashboardPage /></React.Suspense>} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Route>
-            </Routes>
-          </BrowserRouter>
-        </AudioPlayerProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AudioPlayerProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route element={<AppShell />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/search" element={<SearchPage />} />
+                  <Route path="/books/:id" element={<BookDetailPage />} />
+                  <Route path="/authors/:id" element={<AuthorPage />} />
+                  <Route path="/reader/:editionId" element={<ReaderPage />} />
+                  <Route path="/library" element={<LibraryPage />} />
+                  <Route path="/collections/:id" element={<CollectionDetailPage />} />
+                  <Route path="/profile" element={<MyProfilePage />} />
+                  <Route path="/profiles/:id" element={<PublicProfilePage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/dashboard" element={<React.Suspense fallback={<progress />}><StaffDashboardPage /></React.Suspense>} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </AudioPlayerProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </I18nProvider>
   );
 }

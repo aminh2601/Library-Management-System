@@ -15,7 +15,10 @@ export function ReaderPage() {
   const [chapters, setChapters] = useState([]);
   const [chapterData, setChapterData] = useState(null);
   const [fontSize, setFontSize] = useState(() => Number(localStorage.getItem("folio_reader_fs") || 18));
-  const [theme, setTheme] = useState(() => localStorage.getItem("folio_reader_theme") || "midnight");
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem("folio_reader_theme");
+    return ["midnight", "sepia", "paper"].includes(saved) ? saved : "midnight";
+  });
   const [tocOpen, setTocOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
   const [loading, setLoading] = useState(true);

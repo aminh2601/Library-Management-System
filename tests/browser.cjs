@@ -10,7 +10,12 @@ test("Chrome user journeys and responsive accessibility", { timeout: 180000 }, a
   const browser = await chromium.launch({ channel: "chrome" });
   t.after(() => browser.close());
   const context = await browser.newContext({ baseURL: baseUrl, viewport: {width: 1366,height: 900} });
-  await context.addInitScript(() => localStorage.setItem("folio_lang", "en"));
+  // Pin light/dark mode so results don't depend on the time of day (FOLIO_TEST_THEME=light|dark).
+  const theme = process.env.FOLIO_TEST_THEME === "light" ? "light" : "dark";
+  await context.addInitScript(th => {
+    localStorage.setItem("folio_lang", "en");
+    localStorage.setItem("folio_theme_override", JSON.stringify({ theme: th, until: Date.now() + 864e5 }));
+  }, theme);
   const page = await context.newPage();
   page.setDefaultTimeout(6500);
   const errors = new Set();
