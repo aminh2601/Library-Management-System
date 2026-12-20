@@ -424,7 +424,7 @@ const BOOKS = [
     "#7F3E28",
     3,
     140000,
-    "Kiệt tác thơ lục bát của đại thi hào Nguyễn Du kể về cuộc đời mười lăm năm lưu lạc của Thúy Kiều.",
+    "Nguyễn Du's masterpiece in lục bát verse, telling of Thúy Kiều's fifteen years of wandering and hardship.",
     "Metadata: NXB Văn Học / Vietnamese Classical Canon (Print catalog record)",
   ],
   [
@@ -439,7 +439,7 @@ const BOOKS = [
     "#6B3B2B",
     3,
     125000,
-    "Tiểu thuyết trào phúng sắc bén về Xuân Tóc Đỏ và xã hội thượng lưu giả tạo thời Âu hóa.",
+    "A sharp satirical novel about Xuân Tóc Đỏ and the pretentious high society of the Westernizing era.",
     "Metadata: NXB Văn Học (Print catalog record)",
   ],
   [
@@ -454,7 +454,7 @@ const BOOKS = [
     "#355E3B",
     3,
     110000,
-    "Hành trình trưởng thành của chú Dế Mèn qua thế giới loài vật đầy bài học về tình bạn và lòng nhân ái.",
+    "The cricket Dế Mèn grows up on a journey through the animal world, full of lessons about friendship and compassion.",
     "Metadata: NXB Trẻ (Print catalog record)",
   ],
   [
@@ -469,7 +469,7 @@ const BOOKS = [
     "#4A3728",
     2,
     115000,
-    "Bức tranh hiện thực cảm động về thân phận người nông dân và tình mẫu tử của chị Dậu.",
+    "A moving realist portrait of the plight of peasant farmers and of Chị Dậu's love for her children.",
     "Metadata: NXB Văn Học (Print catalog record)",
   ],
   [
@@ -484,7 +484,7 @@ const BOOKS = [
     "#5E3023",
     2,
     120000,
-    "Tuyển tập truyện ngắn hiện thực xuất sắc về bi kịch tha hóa và khát vọng lương thiện nơi làng Vũ Đại.",
+    "Outstanding realist short stories about the tragedy of moral corruption and the longing to live decently in Vũ Đại village.",
     "Metadata: NXB Văn Học (Print catalog record)",
   ],
   [
@@ -499,7 +499,7 @@ const BOOKS = [
     "#614126",
     2,
     130000,
-    "Những trang văn tài hoa lưu giữ nét đẹp văn hóa truyền thống, thú chơi tao nhã và khí phách xưa.",
+    "Masterful prose preserving the beauty of traditional culture, refined pastimes and the spirit of a bygone age.",
     "Metadata: NXB Trẻ (Print catalog record)",
   ],
   [
@@ -514,7 +514,7 @@ const BOOKS = [
     "#2E5A44",
     2,
     135000,
-    "Cậu bé An xuôi dòng miền Tây Nam Bộ giữa thiên nhiên trù phú và nghĩa tình hào sảng.",
+    "The boy An travels the waterways of the Mekong Delta, amid abundant nature and generous, loyal people.",
     "Metadata: NXB Trẻ (Print catalog record)",
   ],
   [
@@ -529,7 +529,7 @@ const BOOKS = [
     "#284B63",
     3,
     140000,
-    "Câu chuyện tuổi thơ và mối tình đơn phương trong trẻo của Ngạn dành cho Hà Lan nơi làng Đo Đo.",
+    "A story of childhood and of Ngạn's pure, unrequited love for Hà Lan in the village of Đo Đo.",
     "Metadata: NXB Trẻ (Print catalog record)",
   ],
   [
@@ -544,7 +544,7 @@ const BOOKS = [
     "#7A5C2E",
     3,
     120000,
-    "Hồi ức hài hước và sâu lắng về thế giới trẻ thơ hồn nhiên đầy trí tưởng tượng.",
+    "A funny, reflective look back at the innocent, imaginative world of childhood.",
     "Metadata: NXB Trẻ (Print catalog record)",
   ],
   [
@@ -559,7 +559,7 @@ const BOOKS = [
     "#4B5D4E",
     2,
     125000,
-    "Tập truyện ngắn đậm chất sông nước miền Tây về nỗi cô đơn, lòng bao dung và khát vọng bình yên.",
+    "Short stories steeped in the river life of the Mekong Delta, about loneliness, forgiveness and the longing for peace.",
     "Metadata: NXB Trẻ (Print catalog record)",
   ],
   [
@@ -574,7 +574,7 @@ const BOOKS = [
     "#3E3B39",
     2,
     150000,
-    "Dòng hồi ức phi tuyến tính đầy ám ảnh của người lính Kiên về chiến tranh, ký ức và tuổi trẻ.",
+    "The haunting, nonlinear recollections of the soldier Kiên about war, memory and youth.",
     "Metadata: NXB Trẻ (Print catalog record)",
   ],
   [
@@ -589,7 +589,7 @@ const BOOKS = [
     "#6B4E2E",
     2,
     195000,
-    "Bộ thông sử bằng chữ quốc ngữ hệ thống hóa tiến trình lịch sử Việt Nam từ thuở dựng nước.",
+    "A general history written in the quốc ngữ script, setting out the course of Vietnamese history from the founding of the nation.",
     "Metadata: NXB Văn Học (Print catalog record)",
   ],
   [
@@ -604,7 +604,7 @@ const BOOKS = [
     "#7E542B",
     2,
     115000,
-    "Gợi ý thực tế dành cho người trẻ về đọc sách, tự học, trải nghiệm và định hình con đường riêng.",
+    "Practical advice for young people on reading, teaching themselves, gaining experience and finding their own path.",
     "Metadata: NXB Trẻ (Print catalog record)",
   ],
   // 39–52: Science & Mathematics

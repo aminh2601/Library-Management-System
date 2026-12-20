@@ -302,14 +302,14 @@ function buildDemoStore() {
     },
   ];
 
-  // Sample reviews so "Popular / Phổ biến" shows authentic scores
+  // Sample reviews so the "Popular" shelf shows authentic scores
   const reviews = [
-    { id: 1, user_id: 3, book_id: 1, rating: 5, body: "Bản đọc song hành Ebook và Audiobook rất mượt.", created_at: isoTs(-10), updated_at: isoTs(-10) },
-    { id: 2, user_id: 2, book_id: 2, rating: 5, body: "Cosmos luôn truyền cảm hứng khám phá khoa học.", created_at: isoTs(-9), updated_at: isoTs(-9) },
-    { id: 3, user_id: 3, book_id: 5, rating: 5, body: "A Study in Scarlet bản sách nói nghe rất cuốn.", created_at: isoTs(-8), updated_at: isoTs(-8) },
-    { id: 4, user_id: 3, book_id: 4, rating: 5, body: "Alice's Adventures in Wonderland — cổ điển vượt thời gian.", created_at: isoTs(-7), updated_at: isoTs(-7) },
-    { id: 5, user_id: 2, book_id: 3, rating: 5, body: "Binh pháp Tôn Tử ngắn gọn mà sâu sắc.", created_at: isoTs(-6), updated_at: isoTs(-6) },
-    { id: 6, user_id: 3, book_id: 6, rating: 4, body: "The Time Machine giữ nhịp kể chuyện rất tốt.", created_at: isoTs(-5), updated_at: isoTs(-5) },
+    { id: 1, user_id: 3, book_id: 1, rating: 5, body: "Switching between the ebook and the audiobook is really smooth.", created_at: isoTs(-10), updated_at: isoTs(-10) },
+    { id: 2, user_id: 2, book_id: 2, rating: 5, body: "Cosmos always inspires me to explore science.", created_at: isoTs(-9), updated_at: isoTs(-9) },
+    { id: 3, user_id: 3, book_id: 5, rating: 5, body: "The A Study in Scarlet audiobook is gripping.", created_at: isoTs(-8), updated_at: isoTs(-8) },
+    { id: 4, user_id: 3, book_id: 4, rating: 5, body: "Alice's Adventures in Wonderland — a timeless classic.", created_at: isoTs(-7), updated_at: isoTs(-7) },
+    { id: 5, user_id: 2, book_id: 3, rating: 5, body: "The Art of War is short but profound.", created_at: isoTs(-6), updated_at: isoTs(-6) },
+    { id: 6, user_id: 3, book_id: 6, rating: 4, body: "The Time Machine keeps a great storytelling pace.", created_at: isoTs(-5), updated_at: isoTs(-5) },
   ];
 
   // Sample circulation history + 1 active loan for Staff Reports & Reader Library preview
@@ -351,11 +351,11 @@ function buildDemoStore() {
     reservations: [],
     fines: [],
     notifications: [
-      { id: 1, user_id: 3, kind: "info", title: "Chào mừng tới Folio", message: "Khám phá 100 đầu sách, 10 Ebook và 5 Sách nói.", is_read: false, created_at: isoTs(-1) },
+      { id: 1, user_id: 3, kind: "info", title: "Welcome to Folio", message: "Explore 100 titles, 10 ebooks and 5 audiobooks.", is_read: false, created_at: isoTs(-1) },
     ],
     favorites: [{ user_id: 3, book_id: 1, created_at: isoTs(-4) }, { user_id: 3, book_id: 5, created_at: isoTs(-2) }],
     collections: [
-      { id: 1, user_id: 3, title: "Sách cuối tuần", description: "Những cuốn kinh điển đọc chậm và nghe audio.", is_public: true, created_at: isoTs(-12), updated_at: isoTs(-2) },
+      { id: 1, user_id: 3, title: "Weekend Reads", description: "Classics to read slowly and listen to on audio.", is_public: true, created_at: isoTs(-12), updated_at: isoTs(-2) },
     ],
     collectionItems: [
       { collection_id: 1, book_id: 1, sort_order: 1, added_at: isoTs(-2) },

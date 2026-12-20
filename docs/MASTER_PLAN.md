@@ -1,59 +1,59 @@
-# Folio · Kế hoạch đồ án COMP3030
+# Folio · COMP3030 Project Plan
 
-**17–28/12/2026 · Hybrid Library Management System · Nhóm tự phân công**
+**Dec 17–28, 2026 · Hybrid Library Management System · Tasks assigned within the team**
 
-Mục tiêu demo là theo chân một độc giả từ lúc tìm sách đến khi mượn bản giấy, đọc ebook hoặc nghe audiobook. Thủ thư xử lý giao dịch và quản trị viên kiểm chứng số liệu, quyền truy cập ngay trên cùng dữ liệu MySQL.
+The demo follows one reader from searching for a book to borrowing the print copy, reading the ebook or listening to the audiobook. The librarian processes transactions, and the administrator verifies figures and access rights on the same MySQL data.
 
-## 1. Mốc bàn giao
+## 1. Delivery milestones
 
-Theo mục 3–9 của `COMP3030_Final_Group_Project_Fall2026.docx`. Các ngày ngoài hạn của môn là lịch làm việc đề xuất.
+Based on sections 3–9 of `COMP3030_Final_Group_Project_Fall2026.docx`. Dates other than the course deadlines are a proposed working schedule.
 
-| Hạn | Việc cần hoàn tất |
+| Deadline | Work to complete |
 |---|---|
-| 13/12 | Mốc đăng ký nhóm và đề tài đã qua. Kiểm tra trạng thái trên Canvas |
-| **18/12** | Nhận xét đề xuất của nhóm khác. Lưu phản hồi nhận được, quyết định áp dụng và lý do |
-| **25/12** | Nộp thiết kế gồm ERD, DDL và bảng phân công do nhóm điền. Đối chiếu với schema chạy thật |
-| **27/12** | Nộp report PDF và slides PDF trên Canvas. Công bố mã nguồn trên GitHub, kiểm tra link và cài lại từ bản nộp |
-| **28/12** | Trình bày 10–15 phút và trả lời câu hỏi |
+| Dec 13 | The team and topic registration milestone has passed. Check the status on Canvas |
+| **Dec 18** | Review other teams' proposals. Record the feedback received, whether it was adopted and why |
+| **Dec 25** | Submit the design: ERD, DDL and the task-assignment table filled in by the team. Cross-check it against the schema that actually runs |
+| **Dec 27** | Submit the report PDF and slides PDF on Canvas. Publish the source code on GitHub, check the link and reinstall from the submitted version |
+| **Dec 28** | Present for 10–15 minutes and answer questions |
 
-## 2. Phạm vi và thứ tự ưu tiên
+## 2. Scope and priorities
 
-| Mức | Phạm vi | Quyết định khi trễ |
+| Level | Scope | Decision if behind schedule |
 |---|---|---|
-| P0 | Toàn bộ yêu cầu chấm điểm, bốn vai trò, đăng ký và đăng nhập, CRUD, tìm kiếm, đặt trước, mượn trả, báo cáo, giao diện VI/EN, đọc và nghe có lưu vị trí, 100 đầu sách thật gồm 10 ebook và 5 audiobook | Bảo vệ thời gian kiểm thử và tài liệu. Báo rõ phần thiếu nếu có |
-| P1 | Phạm vi đã chọn để hoàn thiện Folio gồm quên mật khẩu, gia hạn, phạt trễ, mất sách, yêu thích, đánh giá, theo dõi, hồ sơ công khai, bộ sưu tập và gợi ý cá nhân | Làm theo từng luồng hoàn chỉnh, ưu tiên nghiệp vụ thư viện. Ghi riêng phần chưa nghiệm thu |
-| P2 | Màu nền tự đổi theo bìa, hẹn giờ ngủ, kéo thả bộ sưu tập, tổng kết năm | Chỉ làm khi P0 và P1 đã đạt |
+| P0 | All graded requirements: four roles, registration and login, CRUD, search, reservations, borrowing and returning, reports, VI/EN interface, reading and listening with saved position, 100 real titles including 10 ebooks and 5 audiobooks | Protect time for testing and documentation. State clearly what is missing, if anything |
+| P1 | The scope chosen to round out Folio: forgotten password, renewals, late fines, lost books, favorites, reviews, following, public profiles, collections and personal recommendations | Build one complete flow at a time, library operations first. List anything not yet accepted separately |
+| P2 | Background color that adapts to the cover, sleep timer, drag-and-drop collections, year in review | Only once P0 and P1 are done |
 
-**Giả định cần kiểm chứng sớm** — 10 ebook và 5 audiobook thuộc danh mục 100 đầu sách và có thể trùng tựa. Ưu tiên ít nhất một tựa đủ ba định dạng (*Pride and Prejudice*, *The Art of War*, *Alice's Adventures in Wonderland*, *A Study in Scarlet*, *The Time Machine*). Dùng nội dung số có quyền truy cập mở (Project Gutenberg + narration AAC cục bộ) cho bản demo.
+**Assumption to verify early**: the 10 ebooks and 5 audiobooks belong to the 100-title catalog and may share titles. Prefer at least one title available in all three formats (*Pride and Prejudice*, *The Art of War*, *Alice's Adventures in Wonderland*, *A Study in Scarlet*, *The Time Machine*). Use openly licensed digital content (Project Gutenberg + local AAC narration) for the demo.
 
-## 3. Kế hoạch theo giai đoạn
+## 3. Phased plan
 
-Mỗi dòng chỉ được đánh dấu khi có bằng chứng ở cột cuối. Chạy song song phần dữ liệu, giao diện và tài liệu sau khi thống nhất mô hình. Ghi hình và lưu kết quả kiểm thử ngay khi hoàn thành từng luồng.
+A row may be checked off only when the last column holds evidence. Once the data model is agreed, work on data, interface and documentation in parallel. Record a video and save the test results as soon as each flow is finished.
 
-| Xong | Giai đoạn | Ngày | Đầu ra và tiêu chí nghiệm thu |
+| Done | Phase | Dates | Outputs and acceptance criteria |
 |---|---|---|---|
-| [x] | 0 · Rà soát tĩnh | 17/12 | Xác định phần giữ lại, phần thay thế và khoảng trống bên dưới |
-| [ ] | 1 · Yêu cầu | 17–18/12 | Đã hoàn tất ma trận quyền, quy tắc mượn ([requirements.md](docs/requirements.md)), nguồn sách ([catalog-sources.md](docs/catalog-sources.md)), thử mở 10 ebook & phát 5 audiobook. Còn chờ buổi peer review ngày 18/12 trên Canvas |
-| [x] | 2 · Thiết kế | 18–19/12 | ERD có lực lượng quan hệ, từ điển dữ liệu 28 bảng, khóa, chỉ mục, giải thích 3NF và đối chiếu *Pride and Prejudice* + `SHOW CREATE TABLE` trong [database-design.md](docs/database-design.md) |
-| [x] | 3 · Giao diện | 19–20/12 | React + Vite (`frontend/src/`) với Midnight Amber, VI/EN, bàn phím focus, responsive mobile/desktop, `npm run build` thành công |
-| [x] | 4 · MySQL | 19–20/12 | Dựng mới 28 bảng, 3 view, 6 procedure (`SQL SECURITY DEFINER`), 3 trigger và 5 tài khoản tối thiểu. Test và benchmark chạy trên MySQL 8.0.46, `SHOW GRANTS` chụp trên MySQL 9.7.2 (trong [security-and-grants.md](docs/security-and-grants.md)) |
-| [x] | 5 · Express | 20–21/12 | API REST theo tài nguyên (`backend/routes/*.js`), đăng ký/đăng nhập/đăng xuất/khôi phục mật khẩu, kiểm tra quyền và `tests/library.test.js` pass |
-| [x] | 6 · Reader | 21–22/12 | Guest tìm/lọc sách, Reader đặt/hủy giữ chỗ, gia hạn, cô lập lịch sử theo chủ sở hữu (đã kiểm chứng trong test) |
-| [x] | 7 · Nội dung số | 21–23/12 | Đọc ebook (Lora, TOC, Midnight/Sepia/Paper), nghe `.m4a` qua root player, lưu & khôi phục đúng chương/vị trí theo tài khoản |
-| [x] | 8 · Dashboard | 21–23/12 | Thủ thư CRUD & mượn trả/phạt, Admin quản lý quyền/chính sách/audit log, biểu đồ Chart.js + `DENSE_RANK()` khớp truy vấn đối soát (`tests/reports.test.js`) |
-| [x] | 9 · Dữ liệu và P1 | 18–24/12 | Nạp đủ 100 đầu sách / 233 bản sao / 10 ebook / 5 audiobook (15 `.m4a` + 100 `.svg`). Toàn bộ luồng P1 nghiệm thu pass trong `tests/features-p1-and-digital.test.js` |
-| [x] | 10 · Kiểm chứng | 23–26/12 | Toàn bộ 5 suite test pass (`npm run test:isolated`, 0 failed, 0 skipped) trong [test-report.md](docs/test-report.md); benchmark trên 100k lượt mượn cho truy vấn A (17.6 ms → 0.058 ms, 303.4x) và 110k cho B1/B2 trong [benchmark-results.md](docs/benchmark-results.md) |
-| [ ] | 11 · Bàn giao | 25–28/12 | Đã viết [presentation-script.md](docs/presentation-script.md) và cập nhật [README.md](README.md). Còn phần đẩy lên GitHub nhóm, xuất 2 PDF nộp Canvas (27/12) và diễn tập bảo vệ (28/12) |
+| [x] | 0 · Static review | Dec 17 | Identify what to keep, what to replace and the gaps below |
+| [ ] | 1 · Requirements | Dec 17–18 | Done: permission matrix, lending rules ([requirements.md](docs/requirements.md)), book sources ([catalog-sources.md](docs/catalog-sources.md)), test-opened the 10 ebooks and played the 5 audiobooks. Still waiting on the Dec 18 peer review session on Canvas |
+| [x] | 2 · Design | Dec 18–19 | ERD with relationship cardinalities, data dictionary for 28 tables, keys, indexes, 3NF explanation, and a *Pride and Prejudice* + `SHOW CREATE TABLE` cross-check in [database-design.md](docs/database-design.md) |
+| [x] | 3 · Interface | Dec 19–20 | React + Vite (`frontend/src/`) with Midnight Amber, VI/EN, keyboard focus, responsive mobile/desktop, `npm run build` succeeds |
+| [x] | 4 · MySQL | Dec 19–20 | Built from scratch: 28 tables, 3 views, 6 procedures (`SQL SECURITY DEFINER`), 3 triggers and 5 least-privilege accounts. Tests and benchmark run on MySQL 8.0.46; `SHOW GRANTS` captured on MySQL 9.7.2 (in [security-and-grants.md](docs/security-and-grants.md)) |
+| [x] | 5 · Express | Dec 20–21 | Resource-based REST API (`backend/routes/*.js`), register/log in/log out/password recovery, permission checks, and `tests/library.test.js` passes |
+| [x] | 6 · Reader | Dec 21–22 | Guests search/filter books; Readers place/cancel holds and renew; history isolated per owner (verified in tests) |
+| [x] | 7 · Digital content | Dec 21–23 | Ebook reading (Lora, TOC, Midnight/Sepia/Paper), `.m4a` listening through the root player, saving and restoring the right chapter/position per account |
+| [x] | 8 · Dashboard | Dec 21–23 | Librarian CRUD and loans/returns/fines, Admin management of permissions/policies/audit log, Chart.js charts + `DENSE_RANK()` matching the reconciliation queries (`tests/reports.test.js`) |
+| [x] | 9 · Data and P1 | Dec 18–24 | Loaded all 100 titles / 233 copies / 10 ebooks / 5 audiobooks (15 `.m4a` + 100 `.svg`). All P1 flows pass acceptance in `tests/features-p1-and-digital.test.js` |
+| [x] | 10 · Verification | Dec 23–26 | All 5 test suites pass (`npm run test:isolated`, 0 failed, 0 skipped) in [test-report.md](docs/test-report.md); benchmark on 100k loans for query A (17.6 ms → 0.058 ms, 303.4x) and 110k for B1/B2 in [benchmark-results.md](docs/benchmark-results.md) |
+| [ ] | 11 · Handover | Dec 25–28 | Wrote [presentation-script.md](docs/presentation-script.md) and updated [README.md](README.md). Still to do: push to the team GitHub, export the 2 PDFs for Canvas (Dec 27) and rehearse the defense (Dec 28) |
 
-**Điểm kiểm soát ngày 23/12** — Chuỗi tìm sách → đặt chỗ → mượn → trả → cập nhật báo cáo đã chạy thông và kiểm chứng tự động qua `npm run test:isolated`.
+**Dec 23 checkpoint**: the search → reserve → borrow → return → report update chain runs end to end and is verified automatically by `npm run test:isolated`.
 
-## 4. Kiến trúc và chuyển đổi
+## 4. Architecture and migration
 
-| Vị trí | Hiện trạng và kế hoạch |
+| Location | Current state and plan |
 |---|---|
-| `backend/db.js`, `backend/setup.js` | Đã giữ mysql2, scrypt, tách 5 role runtime (`folio_guest`, `folio_reader`, `folio_librarian`, `folio_admin`, `folio_auth`), dấu nháy ngược quanh `` `library` `` trên MySQL 9.7 |
-| `backend/server.js`, `backend/routes/` | Đã tách thành REST API theo tài nguyên (`/books`, `/loans`, `/reservations`, `/editions`, `/collections`, `/reports/loans`, `/users`, `/policies`, `/audit-logs`) |
+| `backend/db.js`, `backend/setup.js` | Kept mysql2 and scrypt, split into 5 runtime roles (`folio_guest`, `folio_reader`, `folio_librarian`, `folio_admin`, `folio_auth`), backticks around `` `library` `` on MySQL 9.7 |
+| `backend/server.js`, `backend/routes/` | Split into a resource-based REST API (`/books`, `/loans`, `/reservations`, `/editions`, `/collections`, `/reports/loans`, `/users`, `/policies`, `/audit-logs`) |
 | `database/` | `schema.sql`, `views.sql`, `triggers.sql`, `procedures.sql`, `grants.sql`, `seed.sql`, `seed_catalog.sql`, `migrate_v1_to_v2.sql`, `reports.sql`, `benchmark.sql` |
-| `frontend/src/` | React + Vite (`pages/`, `components/`, `context/`, `i18n/`, `styles/`), Midnight Amber + Chart.js, phục vụ build `frontend/dist/` cùng origin |
-| `tests/` | `library.test.js`, `concurrency.test.js`, `security.test.js`, `reports.test.js`, `features-p1-and-digital.test.js` chạy qua `npm run test:isolated` |
-| `docs/` | Đã hoàn thiện `requirements.md`, `database-design.md`, `security-and-grants.md`, `benchmark-results.md`, `catalog-sources.md`, `test-report.md`, `presentation-script.md` |
+| `frontend/src/` | React + Vite (`pages/`, `components/`, `context/`, `i18n/`, `styles/`), Midnight Amber + Chart.js, serves the `frontend/dist/` build from the same origin |
+| `tests/` | `library.test.js`, `concurrency.test.js`, `security.test.js`, `reports.test.js`, `features-p1-and-digital.test.js`, run with `npm run test:isolated` |
+| `docs/` | Completed `requirements.md`, `database-design.md`, `security-and-grants.md`, `benchmark-results.md`, `catalog-sources.md`, `test-report.md`, `presentation-script.md` |
