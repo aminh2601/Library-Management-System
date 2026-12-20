@@ -2,6 +2,8 @@
 
 Generated deterministically on a separate `library_bench` database (**110,000** total synthetic loans across 500 members and 233 copies, Mulberry32 seed `20261217`).
 
+> Note: Benchmark A runs on the first 100,000 loans. The script then inserts two 5,000-row batches for the write-overhead test, so B1/B2 and the header total run on 110,000 loans. The "with index" write measurement also re-adds `fk_loans_member`, so it includes foreign-key check cost.
+
 ## 1. Benchmark A: Member Loan History by Date Range
 
 **Query:**
@@ -42,6 +44,7 @@ ORDER BY l.borrowed DESC;
 This run measures a low-selectivity predicate with the status index present. The history query uses a different workload and cannot serve as its control.
 
 - **Median Execution Time:** 56.9 ms
+- **Control (`IGNORE INDEX (idx_bench_status)`, full table scan):** in a separate rerun (different machine, MySQL 26.7.0) the index version took 247 ms and the full table scan 88.8 ms (medians of 5), so for this ~100%-selectivity predicate the index is about 2.8x slower. Compare the ratio, not the absolute times, with the 56.9 ms above.
 
 ```text
 -> Aggregate: max(loans.due)  (cost=11288 rows=1) (actual time=56.4..56.4 rows=1 loops=1)
