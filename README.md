@@ -86,6 +86,19 @@ Both scripts automatically launch a temporary, isolated `mysqld` instance on a r
 - **Institution:** VinUniversity · Fall 2026
 - **Team Members:**
   - Bui Anh Minh (`V202502451`)
-  - Dang Tuat Kiet (`V202502041`)
+  - Dang Tuan Kiet (`V202502041`)
   - Khuc Nhat Minh (`V202502361`)
   - Nguyen Hoang Minh Tri (`V202502318`)
+
+### Team Roles
+
+| Role | Member | Owns in the repository | Documentation | Presentation |
+|---|---|---|---|---|
+| 1 · Database design & catalog data | Dang Tuan Kiet | `database/schema.sql`, `views.sql`, `seed*.sql`, `catalog-data.js`, `scripts/generate-catalog.js` | [database-design.md](docs/database-design.md), [catalog-sources.md](docs/catalog-sources.md), ERD + DDL submission | 0:00–3:00 · Problem, architecture, 3NF design, catalog data |
+| 2 · Circulation & transactions | Bui Anh Minh | `database/procedures.sql`, `triggers.sql`, `backend/routes/circulation.js`, `catalog.js`, `community.js`, `tests/library.test.js`, `tests/concurrency.test.js` | [requirements.md](docs/requirements.md) | 3:00–6:00 · Reservation queue, checkout/check-in, double-loan prevention |
+| 3 · Frontend & digital content | Nguyen Hoang Minh Tri | `frontend/`, `backend/routes/digital.js`, `backend/media/`, browser tests | UI and accessibility section of the report, slide design | 6:00–9:00 · Ebook reader, persistent audiobook player, VI/EN interface |
+| 4 · Security, reports & performance | Khuc Nhat Minh | `database/grants.sql`, `reports.sql`, `benchmark.sql`, `backend/routes/auth.js`, `admin.js`, `tests/security.test.js`, `tests/reports.test.js` | [security-and-grants.md](docs/security-and-grants.md), [benchmark-results.md](docs/benchmark-results.md), [test-report.md](docs/test-report.md) | 9:00–12:00 · Admin reports, least-privilege grants, `EXPLAIN ANALYZE` results, limitations |
+
+All members share the peer-review log, the final report (each member writes the section for their role) and the presentation rehearsal.
+
+> **Note on commit history:** Bui Anh Minh and Dang Tuan Kiet made most of the commits on behalf of the team, so commit authorship does not reflect each member's individual contribution. The roles above do.
