@@ -107,6 +107,9 @@ CREATE TABLE book_categories (
   PRIMARY KEY (book_id, category_id),
   CONSTRAINT fk_bc_book FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
   CONSTRAINT fk_bc_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
+  CONSTRAINT chk_primary_flag CHECK (is_primary IN (0,1)),
+  primary_marker INT GENERATED ALWAYS AS (IF(is_primary,1,NULL)) VIRTUAL,
+  UNIQUE KEY uq_primary_category (book_id, primary_marker),
   INDEX idx_bc_category (category_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

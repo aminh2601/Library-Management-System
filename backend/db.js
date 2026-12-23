@@ -57,9 +57,10 @@ function poolForUser(user) {
   return pools.reader;
 }
 
-async function withTx(pool, fn) {
+async function withTx(pool, fn, snapshot = false) {
   const conn = await pool.getConnection();
   try {
+    if (snapshot) await conn.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
     await conn.beginTransaction();
     const result = await fn(conn);
     await conn.commit();

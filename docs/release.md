@@ -72,3 +72,20 @@ The overdue probe returned zero records. Staff timing covers one status aggregat
 - Verify hosted certificates, grants, backup restore, per-instance connection budget, proxy address handling and real reset delivery. Exercise preview cold starts and inspect cookies. Production is still unverified.
 - Database roles can access multiple rows within granted tables. Ownership relies on the application. Keep role credentials server-side and isolate environments.
 - Review accessibility with a screen reader and physical touch devices. Chrome and automated axe checks cover selected flows. Staff filters apply to the loaded batch and several lists remain unbounded.
+
+## v4 to v5 and local verification
+
+Fresh setup includes the new constraint. For upgrades complete earlier migrations first, back up and pause catalog writes. Run the SELECT in [migrate_v4_to_v5.sql](../database/migrate_v4_to_v5.sql) first. Resolve conflicting primary choices or invalid flags with the catalog owner. Then run the file once in the target schema with a DDL account. One InnoDB ALTER installs the flag check, virtual marker and unique key together. Invalid rows cause failure without automatic edits. Verify with SHOW CREATE TABLE book_categories. DDL commits implicitly. To revert the constraint, drop index uq_primary_category, column primary_marker and check chk_primary_flag together.
+
+See [Windows setup](../README.md), [latest results](test-report.md) and [peer response](peer-review-response.md). Production deployment, real email delivery and acceptance of application-side encryption by the assessor remain unverified.
+
+## Benchmark rerun
+
+On 23 December 2026, Windows, Ryzen AI 9 HX 370, 31.1 GiB usable RAM, MySQL 8.0.46 and Node 24.20.0, the [benchmark](../scripts/run-benchmark.js) compared 37 identical rows for member 43 on 100,000 loans. The assertion compares all selected fields by ID because tied dates have no defined order. One warm-up per plan preceded five EXPLAIN ANALYZE root iterator timings in milliseconds.
+
+| Plan | Runs | Median |
+|---|---|---:|
+| Without member/date index | 51.7, 43.3, 40.2, 40.3, 39.2 | 40.3 |
+| With member/date index | .236, .205, .162, .160, .159 | .162 |
+
+After two 5,000-row batches, the 110,000-loan comparison returned equal results for the benchmark reader with median 1,484 ms for 8e4380b and 632 ms for the current query. An earlier run without the baseline gave 22.1 and .070 ms for the index comparison and 367 ms for current recommendations. Host load and warm caches vary. These measurements exclude HTTP and browser work. Use the baseline commands above in a scratch checkout because the generator replaces [historical evidence](benchmark-results.md). The audit redirected output and preserved that file.

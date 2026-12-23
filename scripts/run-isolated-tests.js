@@ -69,18 +69,22 @@ async function main() {
           SET @before=(SELECT COUNT(*) FROM fines);
           ${migration}
           SOURCE database/migrate_v3_to_v4.sql
+          ALTER TABLE book_categories DROP INDEX uq_primary_category, DROP COLUMN primary_marker, DROP CHECK chk_primary_flag;
+          SOURCE database/migrate_v4_to_v5.sql
+          SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='library' AND table_name='book_categories' AND index_name='uq_primary_category' AND non_unique=0;
           SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='library' AND table_name='loans' AND index_name='idx_loans_copy';
           SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='library' AND table_type='BASE TABLE';
           SELECT @before>0 AND @before=COUNT(*) FROM fines;
           SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='library' AND table_name='fines' AND column_name='member_id';
         `,
       });
-      require("node:assert/strict").deepEqual(result.trim().split(/\s+/).slice(-4), ["3","28","1","0"]);
+      require("node:assert/strict").deepEqual(result.trim().split(/\s+/).slice(-5), ["2","3","28","1","0"]);
       console.log("Fine and index migrations verified");
     }
     process.exitCode = exitCode;
   } finally {
     await inst.stop();
+    require("node:assert/strict").ok(!require("node:fs").existsSync(inst.dataDir), "Disposable MySQL data still present");
   }
 }
 

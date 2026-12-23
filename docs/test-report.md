@@ -23,3 +23,15 @@ Run `npm run build:vercel`, then `npm run test:browser` with local Chrome and MY
 The browser checks for uncaught errors and nested links/buttons, tests Tab focus and Escape dismissal, runs axe WCAG 2.0 and 2.1 A/AA tags at 390 and 1366 CSS pixels and checks document overflow at 320, 390, 768 and 1366. Zero violations were reported in the tested states. This is automated Chrome coverage, not certification or a physical-device test. Mail was delivered to the test outbox only.
 
 The Vite production build and cross-platform Vercel build completed. See [execution plans](benchmark-results.md), [upgrade instructions](release.md) and [hosting](hosting.md).
+
+## Local release audit, 23 December 2026
+
+Windows, Node 24.20.0, disposable MySQL 8.0.46, base 49930ee plus local stabilization. Both npm ci runs and build:vercel succeeded. test:isolated passed 10/10 with zero skipped. The migration harness reconstructed earlier fine and index layouts, replayed v2 through v5 changes and verified the two-part unique index. This is a fixture exercise, without production data. Tests include concurrent checkout, primary category conflicts, filtered sort and deletion, and a separate commit during report reads.
+
+The opt-in demo produced 21 loans over seven calendar months, three active including one overdue, and six progress records. The seed checked personalized results and rejected repeat insertion.
+
+See [peer evaluation](peer-review-response.md) and [benchmark rerun](release.md#benchmark-rerun).
+
+Chrome passed one journey per theme, with zero failures and skips. Run `$env:FOLIO_TEST_THEME = "dark"` followed by `npm.cmd run test:browser`, then repeat with `"light"`. The suite checks overflow at 320, 390, 768 and 1366 pixels and axe WCAG 2.0/2.1 A/AA rules at 390 and 1366. No uncaught page exceptions were reported. Console logs included anonymous /api/me 401 responses and Google Fonts CSS connections blocked by connect-src during audits. CSP was retained. Automated checks do not establish full accessibility.
+
+Windows MySQL originally left child servers behind. The isolated runner now disables the Windows monitor and checks data-directory removal. Both browser reruns and the isolated suite completed with cleanup. Schema cross-check found 28 tables, 34 foreign keys and 34 full ERD edges, three views, three triggers and six procedures.

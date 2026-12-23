@@ -304,89 +304,96 @@ router.get("/reports/loans", requireStaff, async (req, res) => {
 
   const whereSql = where.length ? "WHERE " + where.join(" AND ") : "";
 
-  const [[kpis]] = await req.db.execute(
-    `SELECT
-       COUNT(*) AS total_loans,
-       SUM(l.returned IS NULL AND l.status = 'open') AS open_loans,
-       SUM(l.returned IS NULL AND l.status = 'open' AND l.due < CURDATE()) AS overdue_loans,
-       SUM(l.status = 'lost') AS lost_loans
-     FROM loans l ${whereSql}`,
-    params,
-  );
+  const { kpis, inv, byPeriod, topBooksByPeriod, topBooksOverall, categoryBreakdown } =
+    await withTx(req.db, readReport, true);
 
-  const [[inv]] = await req.db.execute(
-    `SELECT
-       (SELECT COUNT(*) FROM books WHERE archived = FALSE) AS total_books,
-       (SELECT COUNT(*) FROM copies WHERE status <> 'retired') AS total_copies,
-       (SELECT COUNT(*) FROM copies cp LEFT JOIN loans l ON l.open_copy = cp.id WHERE cp.status = 'available' AND l.id IS NULL) AS available_copies,
-       (SELECT COALESCE(SUM(amount), 0) FROM fines WHERE status = 'unpaid') AS unpaid_fines_vnd,
-       (SELECT COALESCE(SUM(amount), 0) FROM fines WHERE status = 'paid') AS paid_fines_vnd`,
-  );
+  async function readReport(conn) {
+    const [[kpis]] = await conn.execute(
+      `SELECT
+         COUNT(*) AS total_loans,
+         SUM(l.returned IS NULL AND l.status = 'open') AS open_loans,
+         SUM(l.returned IS NULL AND l.status = 'open' AND l.due < CURDATE()) AS overdue_loans,
+         SUM(l.status = 'lost') AS lost_loans
+       FROM loans l ${whereSql}`,
+      params,
+    );
 
-  const [byPeriod] = await req.db.execute(
-    `SELECT DATE_FORMAT(l.borrowed, '${fmt}') AS period, COUNT(*) AS loan_count
-     FROM loans l
-     ${whereSql}
-     GROUP BY DATE_FORMAT(l.borrowed, '${fmt}')
-     ORDER BY period ASC`,
-    params,
-  );
+    const [[inv]] = await conn.execute(
+      `SELECT
+         (SELECT COUNT(*) FROM books WHERE archived = FALSE) AS total_books,
+         (SELECT COUNT(*) FROM copies WHERE status <> 'retired') AS total_copies,
+         (SELECT COUNT(*) FROM copies cp LEFT JOIN loans l ON l.open_copy = cp.id WHERE cp.status = 'available' AND l.id IS NULL) AS available_copies,
+         (SELECT COALESCE(SUM(amount), 0) FROM fines WHERE status = 'unpaid') AS unpaid_fines_vnd,
+         (SELECT COALESCE(SUM(amount), 0) FROM fines WHERE status = 'paid') AS paid_fines_vnd`,
+    );
 
-  // Aggregate per book_id & period first so multi-author / multi-category books are NEVER double-counted
-  const [topBooksByPeriod] = await req.db.execute(
-    `WITH book_period_loans AS (
-       SELECT DATE_FORMAT(l.borrowed, '${fmt}') AS period,
-              cp.book_id,
-              COUNT(*) AS loan_count
+    const [byPeriod] = await conn.execute(
+      `SELECT DATE_FORMAT(l.borrowed, '${fmt}') AS period, COUNT(*) AS loan_count
+       FROM loans l
+       ${whereSql}
+       GROUP BY DATE_FORMAT(l.borrowed, '${fmt}')
+       ORDER BY period ASC`,
+      params,
+    );
+
+    // Aggregate per book_id & period first so multi-author / multi-category books are NEVER double-counted
+    const [topBooksByPeriod] = await conn.execute(
+      `WITH book_period_loans AS (
+         SELECT DATE_FORMAT(l.borrowed, '${fmt}') AS period,
+                cp.book_id,
+                COUNT(*) AS loan_count
+         FROM loans l
+         JOIN copies cp ON cp.id = l.copy_id
+         ${whereSql}
+         GROUP BY DATE_FORMAT(l.borrowed, '${fmt}'), cp.book_id
+       ),
+       ranked AS (
+         SELECT bpl.period,
+                bpl.book_id,
+                b.title,
+                bpl.loan_count,
+                DENSE_RANK() OVER (PARTITION BY bpl.period ORDER BY bpl.loan_count DESC) AS period_rank
+         FROM book_period_loans bpl
+         JOIN books b ON b.id = bpl.book_id
+       )
+       SELECT period, period_rank, book_id, title, loan_count
+       FROM ranked
+       WHERE period_rank <= 5
+       ORDER BY period DESC, period_rank ASC, title ASC`,
+      params,
+    );
+
+    const [topBooksOverall] = await conn.execute(
+      `WITH book_loans AS (
+         SELECT cp.book_id, COUNT(*) AS loan_count
+         FROM loans l
+         JOIN copies cp ON cp.id = l.copy_id
+         ${whereSql}
+         GROUP BY cp.book_id
+       )
+       SELECT bl.book_id, b.title, bl.loan_count,
+              DENSE_RANK() OVER (ORDER BY bl.loan_count DESC) AS overall_rank
+       FROM book_loans bl
+       JOIN books b ON b.id = bl.book_id
+       ORDER BY overall_rank ASC, b.title ASC
+       LIMIT 10`,
+      params,
+    );
+
+    const [categoryBreakdown] = await conn.execute(
+      `SELECT cat.name AS category, COUNT(*) AS loan_count
        FROM loans l
        JOIN copies cp ON cp.id = l.copy_id
+       JOIN book_categories bc ON bc.book_id = cp.book_id AND bc.is_primary = TRUE
+       JOIN categories cat ON cat.id = bc.category_id
        ${whereSql}
-       GROUP BY DATE_FORMAT(l.borrowed, '${fmt}'), cp.book_id
-     ),
-     ranked AS (
-       SELECT bpl.period,
-              bpl.book_id,
-              b.title,
-              bpl.loan_count,
-              DENSE_RANK() OVER (PARTITION BY bpl.period ORDER BY bpl.loan_count DESC) AS period_rank
-       FROM book_period_loans bpl
-       JOIN books b ON b.id = bpl.book_id
-     )
-     SELECT period, period_rank, book_id, title, loan_count
-     FROM ranked
-     WHERE period_rank <= 5
-     ORDER BY period DESC, period_rank ASC, title ASC`,
-    params,
-  );
+       GROUP BY cat.id, cat.name
+       ORDER BY loan_count DESC, cat.name ASC`,
+      params,
+    );
 
-  const [topBooksOverall] = await req.db.execute(
-    `WITH book_loans AS (
-       SELECT cp.book_id, COUNT(*) AS loan_count
-       FROM loans l
-       JOIN copies cp ON cp.id = l.copy_id
-       ${whereSql}
-       GROUP BY cp.book_id
-     )
-     SELECT bl.book_id, b.title, bl.loan_count,
-            DENSE_RANK() OVER (ORDER BY bl.loan_count DESC) AS overall_rank
-     FROM book_loans bl
-     JOIN books b ON b.id = bl.book_id
-     ORDER BY overall_rank ASC, b.title ASC
-     LIMIT 10`,
-    params,
-  );
-
-  const [categoryBreakdown] = await req.db.execute(
-    `SELECT cat.name AS category, COUNT(*) AS loan_count
-     FROM loans l
-     JOIN copies cp ON cp.id = l.copy_id
-     JOIN book_categories bc ON bc.book_id = cp.book_id AND bc.is_primary = TRUE
-     JOIN categories cat ON cat.id = bc.category_id
-     ${whereSql}
-     GROUP BY cat.id, cat.name
-     ORDER BY loan_count DESC, cat.name ASC`,
-    params,
-  );
+    return { kpis, inv, byPeriod, topBooksByPeriod, topBooksOverall, categoryBreakdown };
+  }
 
   const periodSum = byPeriod.reduce((acc, row) => acc + Number(row.loan_count), 0);
 

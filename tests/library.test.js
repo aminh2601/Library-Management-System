@@ -47,6 +47,14 @@ test(
       category: "Novel",
       initial_copies: 1,
     };
+    const disposable = await admin("POST", "/books", { ...bookPayload, isbn: null }, 201);
+    await admin("DELETE", "/books/" + disposable.data.book.id);
+    await admin("GET", "/books/" + disposable.data.book.id, undefined, 404);
+    const newest = await reader("GET", "/books?sort=newest&format=ebook");
+    const books = newest.data.items;
+    assert.ok(books.length >= 10 && books.every(b => b.has_ebook));
+    assert.ok(books.every((b,i) => !i || books[i-1].published >= b.published));
+    await reader("GET", "/books?sort=title%3BDROP", undefined, 400);
     const createdBook = await admin("POST", "/books", bookPayload, 201);
     const item = createdBook.data.book;
 

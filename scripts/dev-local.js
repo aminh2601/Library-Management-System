@@ -43,13 +43,22 @@ async function main() {
     demoUsers: true,
   });
 
+  if (process.argv.includes("--seed-demo")) {
+    try {
+      await require("./seed-demo")(inst, adminPassword);
+    } catch (error) {
+      await inst.stop();
+      throw error;
+    }
+  }
+
   const app = require("../backend/server");
   const { closeAllPools } = require("../backend/db");
   const server = await listenWithFallback(app, Number(process.env.PORT || 3000));
   const actualPort = server.address().port;
 
   console.log(`Folio local server running at http://127.0.0.1:${actualPort}`);
-  console.log(`Isolated MySQL 9.7 running on 127.0.0.1:${inst.port} (db: library)`);
+  console.log(`Isolated MySQL running on 127.0.0.1:${inst.port} (db: library)`);
   console.log(`Demo accounts (password: ${adminPassword}):`);
   console.log(`  - Admin:     ${adminEmail}`);
   console.log("  - Librarian: librarian@folio.local");

@@ -24,8 +24,6 @@
 5. **When does an index hurt rather than help?**
    When the predicate matches almost every row. `SELECT MAX(due) FROM loans WHERE status = 'returned'` matches all 110,000 synthetic loans. In a control rerun, the same query with `idx_bench_status` took 247 ms, while `IGNORE INDEX (idx_bench_status)` (full table scan) took 88.8 ms, so the index made it about 2.8x slower: one index lookup plus one row fetch per entry costs more than a single sequential scan. (That rerun was on a different machine and MySQL 26.7.0, so compare the ratio, not the absolute times, with the 56.9 ms in the main report.) Indexes also add write cost: in the main run a 5,000-row insert took 148.22 ms with `idx_loans_member_borrowed` vs 125.73 ms without. That is a single measurement that also re-adds the `fk_loans_member` foreign key, so treat it as indicative only.
 
-## 3. Peer Review Log Template (Due Dec 18, 2026)
+## 3. Peer response
 
-| Date | Reviewer Group | Feedback Received | Decision & Rationale | Status |
-|---|---|---|---|---|
-| 2026-12-18 | *TBD on Canvas* | *Record peer comments here* | *Adopted / Deferred + reason* | Pending review |
+Show one title across print, ebook and audiobook sample excerpts. Demonstrate saved progress, then explain how it informs discovery. Use the [peer response](peer-review-response.md) for the measured comparison and its limitations. Both collaborative and hybrid ranking recovered all three deliberately paired examples at rank one.

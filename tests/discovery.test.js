@@ -13,11 +13,16 @@ test("synthetic chronological holdout at 10", { skip: process.env.TEST_LIBRARY !
       users.push(row.insertId);
       const first = 1 + (i % 3) * 3;
       for (const id of [first, first+1, first+2]) {
-        await db.execute("INSERT INTO favorites VALUES (?,?,NOW() - INTERVAL ? DAY)", [row.insertId,id,3-id+first]);
+        await db.execute("INSERT INTO favorites VALUES (?,?,NOW() - INTERVAL ? DAY)", [row.insertId,id,3-id+first+(i >= 3 ? 3 : 0)]);
       }
     }
     const targets = users.slice(0,3);
     await db.query("DELETE FROM favorites WHERE user_id IN (?) AND book_id IN (3,6,9)", [targets]);
+    // All peer evidence predates the three hidden favorites.
+    const [[observed]] = await db.query(
+      "SELECT COUNT(*) n, MAX(created_at) < NOW() - INTERVAL 1 DAY AS earlier FROM favorites WHERE user_id IN (?)", [users]);
+    assert.equal(observed.n, 15);
+    assert.equal(observed.earlier, 1);
     const [[{ n }]] = await db.query("SELECT COUNT(*) n FROM books WHERE NOT archived");
     for (const [mode, weights] of Object.entries({ popularity:[0,0,0,1], content:[1,0,0,0], peers:[0,1,0,0], hybrid:[45,30,15,10] })) {
       let hits = 0, gain = 0, variety = 0;
