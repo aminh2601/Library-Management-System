@@ -148,12 +148,16 @@ WHERE l.member_id = ${targetMemberId}
 ORDER BY l.borrowed DESC`;
 
     // 3. Measure WITH index and WITHOUT index on the EXACT SAME 100,000-row snapshot first!
+    const results = async () => (await conn.query(queryA.replace("EXPLAIN ANALYZE", "")))[0]
+      .sort((a,b) => a.id - b.id);
+    const expected = await results();
     const withIndex = await measureExplain(conn, queryA, 5);
 
     await conn.query("ALTER TABLE loans DROP FOREIGN KEY fk_loans_member");
     await conn.query("ALTER TABLE loans DROP INDEX idx_loans_member_borrowed");
     await conn.query("ANALYZE TABLE loans");
 
+    require("node:assert/strict").deepEqual(await results(), expected);
     const withoutIndex = await measureExplain(conn, queryA, 5);
 
     // 4. Measure bulk write overhead (5,000-row INSERT) without index vs with index

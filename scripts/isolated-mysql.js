@@ -66,6 +66,8 @@ async function startIsolatedMySQL() {
       "--no-defaults",
       `--datadir=${dataDir}`,
       `--port=${port}`,
+      // On Windows the monitor otherwise leaves a child server running after proc.kill().
+      ...(process.platform === "win32" ? ["--no-monitor"] : []),
       "--bind-address=127.0.0.1",
       `--socket=${socketFile}`,
       `--pid-file=${pidFile}`,

@@ -6,6 +6,21 @@ Folio is a full-stack **Hybrid Library Management System** supporting print circ
 
 See [hosted MySQL and Vercel setup](docs/hosting.md) and [release checks and deployment](docs/release.md) before upgrading or deploying.
 
+## Windows demonstration on disposable MySQL
+
+Use Node 24+, Chrome and MySQL Server with its command-line client. Adjust the bin path for your installation. Run from a clean checkout in PowerShell.
+
+```powershell
+$env:MYSQL_BIN_DIR = "C:\Program Files\MySQL\MySQL Server 8.0\bin"
+npm.cmd ci
+npm.cmd --prefix frontend ci
+npm.cmd run build:vercel
+npm.cmd run test:isolated
+npm.cmd run start:local -- --seed-demo
+```
+
+The optional flag seeds only the new temporary server. Use the printed password for reader@folio.local, mai@example.test and linh@example.test. Expect 18 returned loans, three active including one overdue, reservations and personal activity. Dates are relative to the server day. Credentials and salts vary. Stop with Ctrl+C. The ten ebook and five audiobook editions contain sample excerpts only. See the [peer response](docs/peer-review-response.md) and [release checks](docs/release.md).
+
 ## Quick Start (Fresh Local MySQL 8.0.16+ / 9.7)
 
 Use Node.js 24+ and a local MySQL server. Run from the repository root:

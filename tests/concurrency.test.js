@@ -130,6 +130,17 @@ test(
 
     // 5. CHECK constraint rejects returned < borrowed directly at DB level
     const rootConn = await openRootConn(t);
+    await rootConn.beginTransaction();
+    try {
+      await rootConn.query("DELETE FROM book_categories WHERE book_id=1");
+      await rootConn.query("INSERT INTO book_categories(book_id,category_id,is_primary) VALUES (1,1,1),(1,2,0),(1,3,0)");
+      await assert.rejects(rootConn.query("UPDATE book_categories SET is_primary=1 WHERE book_id=1 AND category_id=2"),
+        { code: "ER_DUP_ENTRY" });
+      await assert.rejects(rootConn.query("UPDATE book_categories SET is_primary=2 WHERE book_id=1 AND category_id=2"),
+        { code: "ER_CHECK_CONSTRAINT_VIOLATED" });
+    } finally {
+      await rootConn.rollback();
+    }
     await assert.rejects(
       rootConn.execute(
         "INSERT INTO loans (copy_id, member_id, borrowed, due, returned, status) VALUES (?, ?, '2026-05-10', '2026-05-20', '2026-05-01', 'returned')",

@@ -33,7 +33,7 @@ A row may be checked off only when the last column holds evidence. Once the data
 | Done | Phase | Dates | Outputs and acceptance criteria |
 |---|---|---|---|
 | [x] | 0 · Static review | Dec 17 | Identify what to keep, what to replace and the gaps below |
-| [ ] | 1 · Requirements | Dec 17–18 | Done: permission matrix, lending rules ([requirements.md](docs/requirements.md)), book sources ([catalog-sources.md](docs/catalog-sources.md)), test-opened the 10 ebooks and played the 5 audiobooks. Still waiting on the Dec 18 peer review session on Canvas |
+| [ ] | 1 · Requirements | Dec 17–18 | Done: permission matrix, lending rules ([requirements.md](docs/requirements.md)), book sources ([catalog-sources.md](docs/catalog-sources.md)), test-opened the 10 ebooks and played the 5 audiobooks. See the [supplied feedback and response](peer-review-response.md). The priorities above describe original delivery commitments. Use the [release priorities](requirements.md) for stabilization |
 | [x] | 2 · Design | Dec 18–19 | ERD with relationship cardinalities, data dictionary for 28 tables, keys, indexes, 3NF explanation, and a *Pride and Prejudice* + `SHOW CREATE TABLE` cross-check in [database-design.md](docs/database-design.md) |
 | [x] | 3 · Interface | Dec 19–20 | React + Vite (`frontend/src/`) with Midnight Amber, VI/EN, keyboard focus, responsive mobile/desktop, `npm run build` succeeds |
 | [x] | 4 · MySQL | Dec 19–20 | Built from scratch: 28 tables, 3 views, 6 procedures (`SQL SECURITY DEFINER`), 3 triggers and 5 least-privilege accounts. Tests and benchmark run on MySQL 8.0.46; `SHOW GRANTS` captured on MySQL 9.7.2 (in [security-and-grants.md](docs/security-and-grants.md)) |

@@ -105,3 +105,9 @@ GRANT `folio_auth_role`@`%` TO `folio_auth`@`127.0.0.1`
 ## Current grant changes
 
 The captured grants above are historical. The auth role additionally reads and writes auth_limits. Librarians can select the session user_id for targeted revocation, without access to token values. Remote setup creates SSL-required accounts for exact source addresses. Check existing accounts independently because CREATE USER IF NOT EXISTS does not rotate or harden accounts already present.
+
+## COMP3030 compliance boundary
+
+The literal requirement to use MySQL encryption functions remains unmet. Node derives password hashes with scrypt and encrypts phone numbers with authenticated AES-256-GCM before storage. MySQL SHA2 for rate-limit keys is hashing. No AES_ENCRYPT or AES_DECRYPT call protects phone data. Confirm whether the assessor accepts this design. Keep FIELD_ENC_KEY outside MySQL and use distinct runtime passwords for deployment.
+
+[Grants](../database/grants.sql) allow readers to execute place_reservation and renew_loan. Librarians can execute all six procedures and admins inherit that role. Guest and auth accounts have no circulation execution rights. These shared pools grant table, column and routine access. They cannot identify the signed-in record owner. The API must derive member IDs and staff flags from the session and enforce collection visibility and ownership. A leaked pool credential can bypass application checks. See [security tests](../tests/security.test.js) and [cross-user checks](../tests/features-p1-and-digital.test.js).

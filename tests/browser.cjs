@@ -19,6 +19,9 @@ test("Chrome user journeys and responsive accessibility", { timeout: 180000 }, a
   const page = await context.newPage();
   page.setDefaultTimeout(6500);
   const errors = new Set();
+  page.on("console", msg => {
+    if (msg.type() === "error") console.error(msg.location().url, msg.text());
+  });
   page.on("pageerror", err => errors.add(new URL(page.url()).pathname+" "+err.stack));
   const visit = async path => {
     await page.goto(path);

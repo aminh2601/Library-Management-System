@@ -102,6 +102,28 @@ test(
     await insertLoan(tieCopies[1].id, "2025-12-31", "2026-01-02");
     await insertLoan(thirdCopies[0].id, "2025-12-31", "2026-01-02");
 
+    // Commit on another connection between KPIs and grouping.
+    const acquire = pools.admin.getConnection.bind(pools.admin);
+    let inserted = false;
+    const hook = t.mock.method(pools.admin, "getConnection", async () => {
+      const conn = await acquire();
+      const execute = conn.execute.bind(conn);
+      conn.execute = async (sql, params) => {
+        const result = await execute(sql, params);
+        if (!inserted && sql.includes("AS total_loans")) {
+          await insertLoan(multiCopies[0].id, "2080-01-01", "2080-01-02");
+          inserted = true;
+        }
+        return result;
+      };
+      return conn;
+    });
+    const snapshot = await admin("GET", "/reports/loans?period=annual&from=2080-01-01");
+    hook.mock.restore();
+    assert.ok(inserted);
+    assert.deepEqual(snapshot.data.byPeriod, []);
+    assert.equal(snapshot.data.reconciliation.matches, true);
+
     // Daily check across year boundary
     const daily = await admin("GET", "/reports/loans?period=daily&from=2025-12-30&to=2026-01-02");
     assert.deepEqual(daily.data.byPeriod, [

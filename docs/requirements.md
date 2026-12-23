@@ -52,3 +52,11 @@
 - **Security:** Salted `scrypt` password hashing, SHA-256 session/reset token digests, AES-256-GCM encryption (`phone_enc`, `phone_iv`) with external `FIELD_ENC_KEY`, parameterized queries (`mysql2`), Helmet CSP, and rate-limiting.
 - **Performance:** Composite and covering indexes (`idx_loans_member_borrowed`, `idx_loans_returned_due`, `idx_progress_user_updated`, `FULLTEXT` on `books`) verified with `EXPLAIN ANALYZE` on 100,000+ synthetic loans.
 - **Default Demo Policies (`library_policies`):** `loan_days = 14`, `max_renewals = 1`, `renewal_days = 7`, `fine_per_day_vnd = 2000`, `max_active_loans = 5`.
+
+## Release triage after peer review
+
+* **P0 essential** covers authentication, authorization, catalog CRUD, search, print circulation, reporting and data integrity.
+* **P1 differentiation** covers ebook and audiobook samples, saved progress, recommendations, reviews, favorites and collections.
+* **P2 optional** covers interface customization such as theme overrides and other nonessential enhancements.
+
+These are stabilization priorities. The original [master plan](MASTER_PLAN.md) includes digital access and bilingual support among delivery commitments. Both remain in acceptance testing.
