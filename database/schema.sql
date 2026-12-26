@@ -172,7 +172,7 @@ CREATE TABLE renewals (
   old_due DATE NOT NULL,
   new_due DATE NOT NULL,
   renewed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_renewals_loan FOREIGN KEY (loan_id) REFERENCES loans(id) ON DELETE CASCADE,
+  CONSTRAINT fk_renewals_loan FOREIGN KEY (loan_id) REFERENCES loans(id) ON DELETE RESTRICT,
   CONSTRAINT fk_renewals_user FOREIGN KEY (renewed_by) REFERENCES users(id) ON DELETE RESTRICT,
   CONSTRAINT chk_renewals_due CHECK (new_due > old_due),
   INDEX idx_renewals_loan (loan_id)
